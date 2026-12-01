@@ -21,7 +21,7 @@ const COLUMNS = [
   {
     title: "Extension",
     links: [
-      { href: "/#extension-only", label: "Propel Extension" },
+      { href: "/#extension-only", label: "Propel Job Agent" },
     ],
   },
   {
@@ -40,7 +40,7 @@ export default function Footer() {
         <div>
           <Logo size={28} />
           <p className="mt-4 max-w-[240px] text-[14px] leading-relaxed text-fog">
-            The job application agent that fills LinkedIn Easy Apply and supported Indeed forms in your Chrome tab.
+            The job application agent that fills application forms in your Chrome tab, on LinkedIn, Indeed, company career sites and applicant tracking systems.
           </p>
         </div>
         {COLUMNS.map((column) => (

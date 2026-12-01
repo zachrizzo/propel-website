@@ -9,8 +9,8 @@ import { publicPageMetadata } from "@/lib/seo";
 const PATH = "/how-to-auto-apply-to-jobs";
 
 export const metadata = publicPageMetadata({
-  title: "How to Auto-Apply to LinkedIn Easy Apply and Indeed",
-  description: "Learn how to use Propel’s Chrome extension: join the beta interest list, save your profile, choose a résumé and, if you like, review supported applications before submission.",
+  title: "How to Auto-Apply to Jobs on Any Website",
+  description: "Learn how to use Propel Job Agent in Chrome: add the extension, save your profile, choose a résumé and, if you like, review each application before submission.",
   path: PATH,
   article: true,
 });
@@ -19,7 +19,7 @@ const SECTIONS = [
   {
     h: "What “auto-apply” actually means",
     p: [
-      "Auto-applying means letting a tool complete the repetitive parts of an application—contact details, work history, links, résumé uploads, and familiar screening questions—from information you have already provided. The goal is to remove repeated typing while you still choose the role, and can review what will be submitted by turning off auto-submit.",
+      "Auto-applying means letting a tool complete the repetitive parts of an application: contact details, work history, links, résumé uploads, and familiar screening questions, all from information you have already provided. The goal is to remove repeated typing while you still choose the role, and can review what will be submitted by turning off auto-submit.",
     ],
   },
   {
@@ -31,19 +31,19 @@ const SECTIONS = [
   {
     h: "2. Connect the application in Chrome",
     p: [
-      "Propel is coming soon. Join the beta interest list on the homepage for access updates.",
+      "Add Propel Job Agent from the Chrome Web Store and sign in with your Propel account. The extension adds a side panel to Chrome; open it on the job you want to apply to.",
     ],
   },
   {
     h: "3. Open a role you want to apply for",
     p: [
-      "Start from LinkedIn or Indeed and open the actual application. In beta, Propel fills LinkedIn Easy Apply and supported Indeed applications in your Chrome tab. Easy Apply works best; some Indeed listings open a flow Propel can't finish, and it hands the page back to you. Company career sites and applicant tracking systems aren't covered yet.",
+      "Start from LinkedIn, Indeed, a company career site or an applicant tracking system and open the actual application. Propel works in your Chrome tab and aims to work on every website where you apply. Some sites and flows are still rough, and we are improving them; when Propel can't finish a flow, it hands the page back to you.",
     ],
   },
   {
     h: "4. Let Propel handle the repeat work",
     p: [
-      "Propel reads the live form, fills your saved details, attaches requested materials, reuses saved answers when they match, and moves through supported steps. It also keeps a record of the application so you do not have to rebuild your own tracker.",
+      "Propel reads the live form, fills your saved details, attaches requested materials, reuses saved answers when they match, and moves through the steps of the form. It also keeps a record of the application so you do not have to rebuild your own tracker.",
     ],
   },
   {
@@ -58,9 +58,9 @@ const howToJsonLd = {
   "@context": "https://schema.org",
   "@type": "HowTo",
   "@id": `${site.url}${PATH}#howto`,
-  name: "How to auto-apply to LinkedIn Easy Apply and Indeed with Propel",
+  name: "How to auto-apply to jobs on LinkedIn, Indeed, career sites and applicant tracking systems with Propel",
   description:
-    "Save your profile once for LinkedIn Easy Apply and supported Indeed applications, then let Propel submit, or turn off auto-submit to review each application first.",
+    "Save your profile once, then let Propel fill applications on the sites where you apply, or turn off auto-submit to review each application first.",
   url: `${site.url}${PATH}`,
   step: SECTIONS.slice(1).map((section, index) => ({
     "@type": "HowToStep",
@@ -86,12 +86,12 @@ export default function Guide() {
           </Reveal>
           <Reveal delay={0.06} immediate>
             <h1 className="mt-4 font-display text-4xl font-extrabold leading-tight tracking-tight text-cream sm:text-5xl balance">
-              How to auto-apply to <span className="text-gradient">LinkedIn Easy Apply and Indeed</span>
+              How to auto-apply to <span className="text-gradient">jobs anywhere you apply</span>
             </h1>
           </Reveal>
           <Reveal delay={0.12} immediate>
             <p className="mt-5 text-lg leading-relaxed text-mist">
-              Save your profile once, fill LinkedIn Easy Apply and supported Indeed applications in your Chrome tab, and choose whether Propel submits or you review and submit each one.
+              Save your profile once, and Propel fills applications in your Chrome tab on LinkedIn, Indeed, company career sites and applicant tracking systems. Choose whether Propel submits or you review and submit each one.
             </p>
           </Reveal>
 
@@ -114,10 +114,13 @@ export default function Guide() {
             <div className="ring-grad glass mt-14 rounded-2xl px-7 py-9 text-center">
               <h2 className="font-display text-2xl font-bold text-cream">Make the next application easier</h2>
               <p className="mx-auto mt-3 max-w-lg text-[15px] leading-relaxed text-mist">
-                Propel Extension is coming soon for supported applications in Chrome. Save your profile, and turn off auto-submit if you want to review each application before it is submitted.
+                Propel Job Agent is live on the Chrome Web Store. Save your profile, and turn off auto-submit if you want to review each application before it is submitted.
               </p>
               <p className="mt-6 text-[14px] text-fog">
-                Or read what to expect from a{" "}
+                <a href={site.downloads.chrome} className="text-iris-300 underline-offset-4 hover:underline">
+                  Add Propel Job Agent to Chrome
+                </a>
+                , or read what to expect from a{" "}
                 <a href="/job-application-agent" className="text-iris-300 underline-offset-4 hover:underline">
                   job application agent
                 </a>

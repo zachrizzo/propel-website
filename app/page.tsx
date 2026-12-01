@@ -5,7 +5,6 @@ import DemoSection from "@/components/DemoSection";
 import Reveal from "@/components/Reveal";
 import Footer from "@/components/Footer";
 import Pricing from "@/components/Pricing";
-import WaitlistForm from "@/components/WaitlistForm";
 import { formatPrice, getCatalog, type Catalog } from "@/lib/plans";
 import { site } from "@/lib/site";
 import { jsonLd } from "@/lib/json-ld";
@@ -25,7 +24,7 @@ const PROPEL_WORK = [
   "Starts from your saved application profile",
   "Attaches your résumé and requested materials",
   "Reuses saved answers when the question matches",
-  "Keeps moving through supported application steps",
+  "Keeps moving through multi-step application forms",
   "Submits the finished application, or hands it to you to review if auto-submit is off",
   "Keeps a record of every application",
 ];
@@ -47,8 +46,8 @@ const FEATURES = [
     i: "spark",
   },
   {
-    t: "Works through supported steps",
-    d: "It can continue through recognized pages of a multi-step application and pauses when a step needs you.",
+    t: "Works through multi-step forms",
+    d: "It can continue through the pages of a multi-step application and pauses when a step needs you.",
     i: "layers",
   },
   {
@@ -65,14 +64,14 @@ const FEATURES = [
 
 const COVERAGE = [
   {
-    label: "LinkedIn Easy Apply",
-    title: "Supported application steps",
-    body: "On supported Easy Apply forms, Propel can fill recognized fields and attach your résumé. You answer anything new and handle unfamiliar steps.",
+    label: "Job boards",
+    title: "LinkedIn, Indeed and more",
+    body: "Propel works on the application in your tab, including LinkedIn Easy Apply and Indeed listings. When a listing opens a flow it can't finish, it hands the page back to you.",
   },
   {
-    label: "Indeed",
-    title: "Supported listings",
-    body: "Propel fills supported Indeed applications. When a listing opens a flow it can't finish, it hands the page back to you.",
+    label: "Career sites and ATS",
+    title: "Company sites and tracking systems",
+    body: "Propel aims to work on company career sites and applicant tracking systems like Workday, where job boards often send you to finish applying. Some flows are still rough and are being improved.",
   },
   {
     label: "In your browser",
@@ -93,7 +92,7 @@ const DATA_POINTS = [
   },
   {
     title: "Your job-site accounts",
-    body: "Propel works in the browser you're already signed into. It never asks for your LinkedIn or Indeed password.",
+    body: "Propel works in the browser you're already signed into. It never asks for your password for LinkedIn, Indeed or any other job site.",
   },
   {
     title: "You stay in control",
@@ -104,8 +103,8 @@ const DATA_POINTS = [
 const STEPS = [
   {
     n: "01",
-    title: "Join the Propel beta interest list",
-    body: "Propel is coming soon. Leave your email on the beta interest list for access updates.",
+    title: "Get Propel Job Agent",
+    body: "Add Propel Job Agent from the Chrome Web Store and sign in. It is free to start.",
   },
   {
     n: "02",
@@ -115,7 +114,7 @@ const STEPS = [
   {
     n: "03",
     title: "Open a role you want",
-    body: "Start from LinkedIn Easy Apply or a supported Indeed listing. Propel reads the live form, fills every step it can and attaches your résumé.",
+    body: "Start from LinkedIn, Indeed, a company career site or an applicant tracking system. Propel reads the live form, fills every step it can and attaches your résumé.",
   },
   {
     n: "04",
@@ -131,9 +130,9 @@ function homepageJsonLd(faq: readonly { q: string; a: string }[]) {
     {
       "@type": "HowTo",
       "@id": `${site.url}/#howto`,
-      name: "How to fill LinkedIn Easy Apply and supported Indeed applications with Propel",
+      name: "How to fill job applications with Propel on LinkedIn, Indeed, career sites and applicant tracking systems",
       description:
-        "See how Propel Extension prepares supported applications in Chrome.",
+        "See how Propel Job Agent prepares applications in Chrome, from your saved profile and answers.",
       step: STEPS.map((step, index) => ({
         "@type": "HowToStep",
         position: index + 1,
@@ -159,7 +158,7 @@ function faqWithPricing(catalog: Catalog) {
   const free = catalog.tiers.find((plan) => plan.kind === "free");
   const paid = catalog.tiers.filter((plan) => plan.kind === "subscription");
   const answer = [
-    free?.monthlyApplications ? `Yes. Propel is coming soon, and the Free plan includes ${free.monthlyApplications} applications a month.` : "Propel is coming soon.",
+    free?.monthlyApplications ? `Yes. The Free plan includes ${free.monthlyApplications} applications a month.` : "Yes. Propel has a Free plan.",
     paid.length ? `Paid plans add more: ${paid.map((plan) => `${plan.name} is ${formatPrice(plan)}/mo for ${plan.monthlyApplications} applications`).join(", ")}.` : "",
     "An application counts once Propel starts filling in its form.",
   ].filter(Boolean).join(" ");
@@ -230,7 +229,7 @@ export default async function Home() {
             <Reveal immediate>
               <span className="inline-flex items-center gap-2 rounded-full border border-iris-400/25 bg-iris-500/10 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-iris-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-iris-400" />
-                Propel Extension · Coming soon
+                Propel Job Agent · Live on the Chrome Web Store
               </span>
             </Reveal>
             <Reveal delay={0.06} immediate>
@@ -240,16 +239,16 @@ export default async function Home() {
             </Reveal>
             <Reveal delay={0.12} immediate>
               <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-mist sm:mx-0">
-                Propel fills supported LinkedIn Easy Apply and Indeed applications using your saved details and answers. Turn off auto-submit to review and submit each application yourself; unsupported steps pause for you.
+                Propel fills job applications in your Chrome tab using your saved details and answers, on LinkedIn, Indeed, company career sites and applicant tracking systems. Turn off auto-submit to review and submit each application yourself; when a flow needs you, Propel hands the page back.
               </p>
             </Reveal>
             <Reveal delay={0.18} immediate>
               <div className="mt-9 flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-                <a href="/#waitlist" className="inline-flex items-center gap-2 rounded-full bg-cream px-7 py-3.5 font-display text-[15px] font-semibold text-ink transition-transform hover:scale-[1.03] active:scale-95">
-                  Join beta interest list
+                <a href={site.downloads.chrome} className="inline-flex items-center gap-2 rounded-full bg-cream px-7 py-3.5 font-display text-[15px] font-semibold text-ink transition-transform hover:scale-[1.03] active:scale-95">
+                  Get Propel Job Agent
                 </a>
-                <a href="#waitlist" className="inline-flex items-center gap-2 px-2 py-3.5 font-display text-[14px] font-medium text-mist underline-offset-4 transition-colors hover:text-cream hover:underline">
-                  Or join the waitlist
+                <a href="#how" className="inline-flex items-center gap-2 px-2 py-3.5 font-display text-[14px] font-medium text-mist underline-offset-4 transition-colors hover:text-cream hover:underline">
+                  See how it works
                 </a>
               </div>
             </Reveal>
@@ -259,16 +258,18 @@ export default async function Home() {
             <div className="relative w-full max-w-[540px]">
               <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-iris-500/10 blur-2xl" />
               <HeroFlow />
-              <p className="mt-3 text-center text-[12px] text-fog">Illustration of the application workflow in Propel Extension.</p>
+              <p className="mt-3 text-center text-[12px] text-fog">Illustration of the application workflow in Propel Job Agent.</p>
             </div>
           </Reveal>
         </div>
 
         <Reveal delay={0.26} immediate>
           <div className="mx-auto mt-16 flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 border-y border-iris-400/10 py-5 text-[14px] text-mist">
-            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-fog">Propel Extension for Chrome</span>
-            <span className="font-display font-semibold text-cream">LinkedIn Easy Apply</span>
-            <span className="font-display font-semibold text-cream">Indeed <span className="font-sans font-normal text-fog">(supported listings)</span></span>
+            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-fog">Propel Job Agent for Chrome</span>
+            <span className="font-display font-semibold text-cream">LinkedIn</span>
+            <span className="font-display font-semibold text-cream">Indeed</span>
+            <span className="font-display font-semibold text-cream">Company career sites</span>
+            <span className="font-display font-semibold text-cream">Applicant tracking systems</span>
             <span className="hidden h-4 w-px bg-iris-400/20 sm:block" />
             <span>Turn off auto-submit to review first</span>
           </div>
@@ -280,26 +281,23 @@ export default async function Home() {
       {/* ───────────────── PROPEL EXTENSION ───────────────── */}
       <section id="extension-only" aria-labelledby="extension-only-heading" className="relative scroll-mt-20 px-5 py-12">
         <div className="mx-auto max-w-6xl rounded-2xl border border-iris-400/25 bg-iris-500/10 p-7 sm:p-9">
-          <span className="font-mono text-[11px] uppercase tracking-widest text-iris-300">Propel Extension</span>
+          <span className="font-mono text-[11px] uppercase tracking-widest text-iris-300">Propel Job Agent</span>
           <h2 id="extension-only-heading" className="mt-3 font-display text-2xl font-semibold text-cream">
             One extension for your application workflow
           </h2>
           <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-mist">
-            Propel Extension is coming soon.
+            Propel Job Agent is live on the Chrome Web Store.
           </p>
           <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-mist">
-            The planned beta workflow starts with a job application in Chrome and Propel&apos;s side panel. Propel fills supported fields, attaches a résumé file you select and asks you about
-            anything unfamiliar. Auto-submit is on by default; turn it off in Settings to review and submit the final
-            application yourself. Some sites and controls require manual steps.
+            Open a job application in Chrome and Propel&apos;s side panel goes to work. Propel fills the form from your
+            saved profile, attaches a résumé file you select and asks you about anything unfamiliar. Auto-submit is on
+            by default; turn it off in Settings to review and submit the final application yourself. Some sites and
+            controls still need manual steps, and Propel hands the page back when it cannot finish.
           </p>
           <div className="mt-6">
-            <a href="/#waitlist" className="inline-flex items-center gap-2 rounded-full bg-cream px-7 py-3.5 font-display text-[15px] font-semibold text-ink transition-transform hover:scale-[1.03] active:scale-95">
-              Join beta interest list
+            <a href={site.downloads.chrome} className="inline-flex items-center gap-2 rounded-full bg-cream px-7 py-3.5 font-display text-[15px] font-semibold text-ink transition-transform hover:scale-[1.03] active:scale-95">
+              Add Propel Job Agent to Chrome
             </a>
-          </div>
-          <div id="waitlist" className="mt-8 scroll-mt-24 border-t border-iris-400/15 pt-6">
-            <p className="text-[13px] font-medium text-fog">Join the beta interest list for access updates.</p>
-            <WaitlistForm />
           </div>
         </div>
       </section>
@@ -417,13 +415,14 @@ export default async function Home() {
           <Reveal>
             <span className="font-mono text-[11px] uppercase tracking-widest text-iris-400">Where it works</span>
             <h2 className="mt-4 max-w-3xl font-display text-4xl font-bold tracking-tight text-cream sm:text-5xl balance">
-              Beta coverage: <span className="text-gradient">Easy Apply and Indeed.</span>
+              Works where you apply: <span className="text-gradient">boards, career sites and ATS.</span>
             </h2>
             <p className="mt-5 max-w-3xl text-[16px] leading-relaxed text-mist">
-              The extension works with LinkedIn Easy Apply and supported Indeed applications. It doesn&apos;t
-              cover company career sites or applicant tracking systems yet.{" "}
+              Propel aims to work on every website where you apply: LinkedIn, Indeed, company career sites, and
+              applicant tracking systems. Some sites and flows are still rough, and we are improving them. When
+              Propel cannot finish a flow, it hands the page back to you.{" "}
               <a href="/job-application-agent" className="font-medium text-iris-300 underline-offset-4 hover:underline">
-                See exactly what&apos;s covered
+                See how coverage works
               </a>
               .
             </p>
@@ -508,15 +507,15 @@ export default async function Home() {
         <Aurora />
         <div className="mx-auto max-w-4xl text-center">
           <Reveal>
-            <span className="font-mono text-[11px] uppercase tracking-widest text-iris-400">Coming soon</span>
+            <span className="font-mono text-[11px] uppercase tracking-widest text-iris-400">Get the extension</span>
             <h2 className="mt-4 font-display text-4xl font-bold tracking-tight text-cream sm:text-6xl balance">
-              Propel Extension <span className="text-gradient">is coming soon.</span>
+              Propel Job Agent <span className="text-gradient">is live.</span>
             </h2>
             <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-mist">
-              Leave your email to register interest. Beta access will open in small groups.
+              Add it to Chrome, save your profile once, and let Propel handle the repeat work on your next application. The Free plan is ready when you are.
             </p>
-            <a href="/#waitlist" className="mt-8 inline-flex items-center gap-2 rounded-full bg-cream px-7 py-3.5 font-display text-[15px] font-semibold text-ink transition-transform hover:scale-[1.03] active:scale-95">
-              Join beta interest list
+            <a href={site.downloads.chrome} className="mt-8 inline-flex items-center gap-2 rounded-full bg-cream px-7 py-3.5 font-display text-[15px] font-semibold text-ink transition-transform hover:scale-[1.03] active:scale-95">
+              Add Propel Job Agent to Chrome
             </a>
           </Reveal>
         </div>

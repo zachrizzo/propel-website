@@ -14,20 +14,20 @@ ${site.description}
 
 ## What it does
 
-Propel is a browser agent for completing supported job applications. In beta, it
-fills LinkedIn Easy Apply and supported Indeed applications in your Chrome tab.
-It uses a saved profile to fill repeat fields, attach a résumé and requested
-materials, reuse saved screening answers, move through supported steps, and maintain
-an application record. The application stays visible in the user's browser.
-Auto-submit is on by default; the user can turn it off in Settings to review and
-submit each application themselves.
+Propel is a browser agent for completing job applications. It works in your
+Chrome tab on the sites where you apply: LinkedIn, Indeed, company career sites,
+and applicant tracking systems. It uses a saved profile to fill repeat fields,
+attach a résumé and requested materials, reuse saved screening answers, move
+through multi-step forms, and maintain an application record. The application
+stays visible in the user's browser. Auto-submit is on by default; the user can
+turn it off in Settings to review and submit each application themselves.
 
-## Beta coverage
+## Coverage
 
-In beta, Propel fills LinkedIn Easy Apply and supported Indeed applications in
-your Chrome tab. Easy Apply works best; some Indeed listings open a flow Propel
-can't finish, and it hands the page back to the user. Company career
-sites and applicant tracking systems aren't covered yet.
+Propel aims to work on every website where you apply: LinkedIn, Indeed, company
+career sites, and applicant tracking systems. Some sites and flows are still
+rough and are being improved. When Propel cannot finish a flow, it hands the
+page back to the user.
 
 Application pages change, and required unknown answers, email or login verification,
 2FA, CAPTCHAs, or unsupported controls may require user input. Propel does not
@@ -39,13 +39,13 @@ not affiliated with or endorsed by LinkedIn or any other job site.
 - Save a profile, résumé and answers once and reuse them on every application.
 - Reduce repeated typing and résumé uploads.
 - Reuse saved answers when the same screening question appears later.
-- Move through supported multi-step application flows.
+- Move through multi-step application flows.
 - Keep an application record without maintaining a separate tracker.
 - Keep the application visible, with an auto-submit setting the user can turn off to review before submission.
 
 ## Product
 
-Propel Extension is a Chrome extension, available on the Chrome Web Store: ${site.downloads.chrome}
+Propel Job Agent is a Chrome extension, live on the Chrome Web Store: ${site.downloads.chrome}
 Auto-submit is on by default; the user can turn it off in Settings to review and submit each application themselves. Signed-in users can see every application Propel has worked on, with its status, at ${site.url}/applications.
 
 ## Pricing
@@ -56,7 +56,7 @@ ${plans}${catalog.extra ? `\n- Extra applications: ${formatPrice(catalog.extra)}
 
 Details: ${site.url}/pricing
 
-## Roadmap (coming soon)
+## Roadmap
 
 ${site.roadmap.map((r) => `- ${r.title}: ${r.body}`).join("\n")}
 
@@ -65,8 +65,7 @@ ${site.roadmap.map((r) => `- ${r.title}: ${r.body}`).join("\n")}
 - Website: ${site.url}
 - Chrome Web Store: ${site.downloads.chrome}
 - Your applications (sign-in required): ${site.url}/applications
-- Beta interest signup: ${site.url}/#waitlist
-- Propel Extension on the website (with the waitlist): ${site.url}/#extension-only
+- Propel Job Agent on the website: ${site.url}/#extension-only
 - Pricing: ${site.url}/pricing
 - Privacy policy: ${site.url}/privacy
 - Job application agent guide: ${site.url}/job-application-agent

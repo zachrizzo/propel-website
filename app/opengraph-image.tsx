@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
-export const alt = "Propel Extension — job applications in Chrome";
+export const alt = "Propel Job Agent: job applications in Chrome";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -53,7 +53,7 @@ export default function OpenGraphImage() {
             <span style={{ color: "#2386e7" }}>application from scratch.</span>
           </div>
           <div style={{ marginTop: 26, color: "#4f6070", fontSize: 25, lineHeight: 1.35 }}>
-            Prepare applications in Chrome with your saved profile and answers. Coming soon — join the beta interest list.
+            Prepare applications in Chrome with your saved profile and answers, on job boards, company career sites and applicant tracking systems.
           </div>
         </div>
 
@@ -61,7 +61,7 @@ export default function OpenGraphImage() {
           {[
             "No desktop app",
             "Optional review before submit",
-            "Coming soon",
+            "Live on the Chrome Web Store",
           ].map((label) => (
             <div
               key={label}

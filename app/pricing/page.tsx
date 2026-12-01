@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
     "Propel pricing:",
     free?.monthlyApplications ? `free plan with ${free.monthlyApplications} applications a month,` : "",
     cheapest ? `paid plans from ${formatPrice(cheapest)}/mo.` : "",
-    "Propel Extension is coming soon; join the beta interest list.",
+    "Propel Job Agent is live on the Chrome Web Store.",
   ].filter(Boolean).join(" ");
   return publicPageMetadata({ title: "Propel account pricing", description, path: PATH });
 }
@@ -36,7 +36,7 @@ export default async function PricingPage() {
         "@type": "Product",
         "@id": `${site.url}${PATH}#product`,
         name: "Propel account plans",
-        description: "Current Propel account plans. Propel Extension is coming soon; join the beta interest list.",
+        description: "Current Propel account plans for Propel Job Agent, live on the Chrome Web Store.",
         brand: { "@type": "Brand", name: site.name },
         image: `${site.url}/propel-logo.png`,
         offers: catalog.tiers.map((plan) => ({

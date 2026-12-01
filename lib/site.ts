@@ -28,7 +28,7 @@ export const site = {
   tagline: "Never start another job application from scratch",
   description:
     // Search results show about 155 characters.
-    "Propel Extension for Chrome prepares job applications from your saved profile and answers. Coming soon — join the beta interest list. Turn off auto-submit to review and submit each application yourself.",
+    "Propel Job Agent prepares job applications in Chrome from your saved profile and answers, on LinkedIn, Indeed, company career sites and applicant tracking systems. Turn off auto-submit to review each application yourself.",
   // The public custom domain is the canonical SEO identity for the site.
   url: siteUrl,
   // Website-owned download routes. They never send users directly to GitHub
@@ -55,8 +55,8 @@ export const site = {
       body: "Propel rewrites and tailors your résumé to each role automatically, so an application can lead with the experience that role is looking for.",
     },
     {
-      title: "LinkedIn on autopilot",
-      body: "Keep your profile current and publish posts that build your presence — without the busywork of doing it by hand.",
+      title: "Your LinkedIn presence, handled",
+      body: "Keep your profile current and publish posts that build your presence, without the busywork of doing it by hand.",
     },
     {
       title: "Follow-ups, handled",
@@ -68,11 +68,11 @@ export const site = {
   faq: [
     {
       q: "What does Propel take off my plate?",
-      a: "Propel handles the repeat application work: filling from your saved profile and work history, attaching your résumé and requested materials, reusing saved screening answers when they match, moving through supported multi-step forms, and keeping an application record. You choose the role. Auto-submit is on by default; turn it off in Settings to review and submit each application yourself.",
+      a: "Propel handles the repeat application work: filling from your saved profile and work history, attaching your résumé and requested materials, reusing saved screening answers when they match, moving through multi-step forms, and keeping an application record. You choose the role. Auto-submit is on by default; turn it off in Settings to review and submit each application yourself.",
     },
     {
       q: "Which job sites does Propel work on?",
-      a: "In beta, LinkedIn Easy Apply and supported Indeed applications, in your Chrome tab. Easy Apply works best. Some Indeed listings open a flow Propel can't finish, and it hands the page back to you. Company career sites and applicant tracking systems aren't covered yet.",
+      a: "Propel aims to work on every website where you apply: LinkedIn, Indeed, company career sites, and applicant tracking systems, all in your Chrome tab. Some sites and flows are still rough, and we are improving them. When Propel can't finish a flow, it hands the page back to you.",
     },
     {
       q: "Do I stay in control of what gets submitted?",
@@ -91,12 +91,12 @@ export const site = {
       a: "Your profile and saved answers are stored in your Propel account. In the extension, a sign-in session and local task records are stored in Chrome. For requested AI planning, relevant application-page context is sent through Propel's authenticated Supabase service to OpenAI and Jev. When visual help is needed, a screenshot of the visible application tab may be sent to OpenAI; it may contain personal information visible on that page. The details are in the privacy policy at propeljobagent.com/privacy.",
     },
     {
-      q: "When can I try Propel?",
-      a: "Propel Extension is coming soon. Join the beta interest list on the homepage for access updates.",
+      q: "How do I get Propel?",
+      a: "Propel Job Agent is live on the Chrome Web Store. Add it to Chrome, sign in, save your profile, and you can start your first application.",
     },
     {
       q: "Is Propel free?",
-      a: "The Free plan includes a monthly allowance of applications. Paid plans add more; current prices are at propeljobagent.com/pricing. Propel Extension is coming soon.",
+      a: "The Free plan includes a monthly allowance of applications. Paid plans add more; current prices are at propeljobagent.com/pricing.",
     },
     {
       q: "How much time does it save?",

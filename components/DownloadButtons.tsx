@@ -59,7 +59,7 @@ export function DownloadTrio() {
     {
       href: site.downloads.mac,
       label: "Current Mac app",
-      sub: site.downloadAvailability.mac ? "Available · macOS .dmg" : "Signed build coming soon",
+      sub: site.downloadAvailability.mac ? "Available · macOS .dmg" : "Signed build not available yet",
       glyph: <MacGlyph />,
       available: site.downloadAvailability.mac,
     },
