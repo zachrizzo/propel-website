@@ -68,7 +68,7 @@ export default function WaitlistForm() {
         Propel Extension is coming soon. We’ll use your email to manage interest in the extension. This does not create an account or subscribe you to marketing emails.
         See our <a href="/privacy" className="text-iris-300 underline underline-offset-4">privacy policy</a>.
       </p>
-      {outcome ? <p role={outcome.kind === "error" ? "alert" : "status"} className={`mt-3 text-[14px] ${outcome.kind === "error" ? "text-rose-300" : "text-emerald-300"}`}>
+      {outcome ? <p role={outcome.kind === "error" ? "alert" : "status"} className={`mt-3 text-[14px] ${outcome.kind === "error" ? "text-rose-600" : "text-emerald-700"}`}>
         {outcome.text}
       </p> : null}
     </form>

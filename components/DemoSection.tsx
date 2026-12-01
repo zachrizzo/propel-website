@@ -25,7 +25,7 @@ export default function DemoSection() {
           <h2 id="walkthrough-heading" className="mt-3 font-display text-3xl font-bold tracking-tight text-cream sm:text-4xl">A short tour of Propel</h2>
           <p className="mt-4 text-[16px] leading-relaxed text-mist">Follow a sample application, from adding a résumé to reviewing the filled form.</p>
         </div>
-        <div className="mt-8 rounded-3xl border border-iris-400/20 bg-ink-800/70 p-2 shadow-2xl shadow-ink/30 sm:p-3">
+        <div className="mt-8 rounded-3xl border border-iris-400/20 bg-ink-800/70 p-2 shadow-2xl shadow-slate-900/10 sm:p-3">
           <video
             id="propel-guided-demo"
             controls

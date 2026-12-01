@@ -99,7 +99,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#10151b",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
 };
@@ -126,6 +126,19 @@ function siteJsonLd() {
         logo: `${site.url}/propel-logo.png`,
         description: site.description,
         sameAs: [site.social.github],
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": `${site.url}/#extension`,
+        name: "Propel Extension",
+        applicationCategory: "BrowserApplication",
+        operatingSystem: "Chrome",
+        url: site.url,
+        downloadUrl: site.downloads.chrome,
+        installUrl: site.downloads.chrome,
+        description:
+          "Propel Extension prepares job applications in Chrome from your saved profile and answers. Auto-submit is on by default and can be turned off to review each application yourself.",
+        publisher: { "@id": `${site.url}/#org` },
       },
     ],
   };

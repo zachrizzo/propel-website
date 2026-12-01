@@ -5,28 +5,30 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Light theme only, matching the extension: ink names the surfaces
+        // (page, cards, raised areas), cream/mist/fog name the text on them.
         ink: {
-          DEFAULT: "#10151b",
-          800: "#171d25",
-          700: "#1d2530",
-          600: "#273240",
+          DEFAULT: "#f7f9fb",
+          800: "#ffffff",
+          700: "#edf1f5",
+          600: "#dde4ec",
         },
         iris: {
-          300: "#4a9eed",
+          300: "#2b7cd3",
           400: "#3193e9",
           500: "#2386e7",
           600: "#237bd2",
           700: "#1d6bbf",
         },
         ember: {
-          300: "#4a9eed",
+          300: "#2b7cd3",
           400: "#2386e7",
           500: "#237bd2",
         },
-        cream: "#edf2f7",
-        // Body and secondary text, as in the Propel desktop app.
-        mist: "#a1afbd",
-        fog: "#6e7d8d",
+        cream: "#0e1622",
+        // Body and secondary text on light surfaces.
+        mist: "#4f6070",
+        fog: "#66788c",
       },
       fontFamily: {
         display: ["var(--font-display)", "sans-serif"],

@@ -16,12 +16,12 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 const STATUS: Record<string, { label: string; className: string }> = {
-  active: { label: "Active", className: "border-emerald-400/30 bg-emerald-500/10 text-emerald-300" },
+  active: { label: "Active", className: "border-emerald-400/30 bg-emerald-500/10 text-emerald-700" },
   trialing: { label: "Trial", className: "border-iris-400/30 bg-iris-500/10 text-iris-300" },
-  past_due: { label: "Payment due", className: "border-amber-400/35 bg-amber-500/10 text-amber-300" },
+  past_due: { label: "Payment due", className: "border-amber-400/35 bg-amber-500/10 text-amber-700" },
 };
 
-const ENDING = { label: "Ending", className: "border-amber-400/35 bg-amber-500/10 text-amber-300" };
+const ENDING = { label: "Ending", className: "border-amber-400/35 bg-amber-500/10 text-amber-700" };
 
 function formatDate(value: string | null): string | null {
   if (!value) return null;
@@ -98,6 +98,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <header className="flex items-center justify-between gap-4">
         <a href="/" aria-label="Propel home"><Logo /></a>
         <div className="flex items-center gap-4">
+          <a href="/applications" className="text-[13.5px] font-medium text-iris-700 underline-offset-4 hover:underline">Applications</a>
           <span className="max-w-[180px] truncate text-[13.5px] text-mist sm:max-w-[240px]">{auth.user.email}</span>
           <SignOut />
         </div>

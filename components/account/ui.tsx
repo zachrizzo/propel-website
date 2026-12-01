@@ -12,9 +12,9 @@ export const secondaryButton =
 
 export function Notice({ tone, children }: { tone: "error" | "info" | "success"; children: ReactNode }) {
   const tones = {
-    error: "border-rose-400/30 bg-rose-500/10 text-rose-200",
+    error: "border-rose-400/30 bg-rose-500/10 text-rose-700",
     info: "border-iris-400/25 bg-iris-500/10 text-iris-300",
-    success: "border-emerald-400/30 bg-emerald-500/10 text-emerald-200",
+    success: "border-emerald-400/30 bg-emerald-500/10 text-emerald-700",
   };
   return (
     <p role={tone === "error" ? "alert" : "status"} className={`rounded-xl border px-3.5 py-2.5 text-[13.5px] leading-snug ${tones[tone]}`}>

@@ -34,7 +34,7 @@ for (const path of publicPaths) {
   }
   console.log(`PASS public ${path}`); checks++;
 }
-for (const path of ['/login', '/account', '/account/password', '/account/deleted', '/billing/cancel', '/billing/success']) {
+for (const path of ['/login', '/account', '/applications', '/account/password', '/account/deleted', '/billing/cancel', '/billing/success']) {
   const response = await fetch(origin + path);
   const html = await response.text();
   assert.equal(meta(html, 'robots')[0], 'noindex, nofollow', `private ${path}`);

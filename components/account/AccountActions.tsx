@@ -48,7 +48,7 @@ function useStripe() {
 }
 
 const ErrorLine = ({ error }: { error: string | null }) =>
-  error ? <p role="alert" className="mt-2 text-[12.5px] text-rose-300">{error}</p> : null;
+  error ? <p role="alert" className="mt-2 text-[12.5px] text-rose-600">{error}</p> : null;
 
 export function ManageBilling() {
   const { busy, error, run } = useStripe();
@@ -148,11 +148,11 @@ export function DeleteAccount() {
         type="button"
         disabled={!confirmed || busy}
         onClick={remove}
-        className="inline-flex h-11 items-center justify-center rounded-xl border border-rose-400/40 bg-rose-500/10 px-5 text-[14px] font-semibold text-rose-200 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+        className="inline-flex h-11 items-center justify-center rounded-xl border border-rose-400/40 bg-rose-500/10 px-5 text-[14px] font-semibold text-rose-700 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {busy ? "Deleting…" : "Delete my account"}
       </button>
-      {error ? <p role="alert" className="text-[13px] text-rose-300">{error}</p> : null}
+      {error ? <p role="alert" className="text-[13px] text-rose-600">{error}</p> : null}
     </div>
   );
 }

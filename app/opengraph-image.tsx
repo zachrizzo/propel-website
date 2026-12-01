@@ -20,9 +20,9 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "#10151b",
-          backgroundImage: "linear-gradient(135deg, #10151b, #171d25)",
-          color: "#edf2f7",
+          background: "#ffffff",
+          backgroundImage: "linear-gradient(135deg, #ffffff, #eef3f8)",
+          color: "#0e1622",
           padding: "64px 72px",
           fontFamily: "Arial, sans-serif",
         }}
@@ -50,9 +50,9 @@ export default function OpenGraphImage() {
             }}
           >
             <span>Stop starting every job</span>
-            <span style={{ color: "#3193e9" }}>application from scratch.</span>
+            <span style={{ color: "#2386e7" }}>application from scratch.</span>
           </div>
-          <div style={{ marginTop: 26, color: "#a1afbd", fontSize: 25, lineHeight: 1.35 }}>
+          <div style={{ marginTop: 26, color: "#4f6070", fontSize: 25, lineHeight: 1.35 }}>
             Prepare applications in Chrome with your saved profile and answers. Coming soon — join the beta interest list.
           </div>
         </div>
@@ -68,10 +68,10 @@ export default function OpenGraphImage() {
               style={{
                 display: "flex",
                 alignItems: "center",
-                border: "1px solid rgba(35, 134, 231, 0.28)",
+                border: "1px solid rgba(35, 134, 231, 0.35)",
                 borderRadius: 999,
-                background: "rgba(35, 134, 231, 0.12)",
-                color: "#4a9eed",
+                background: "rgba(35, 134, 231, 0.08)",
+                color: "#1d6bbf",
                 padding: "10px 17px",
                 fontSize: 17,
                 fontWeight: 700,

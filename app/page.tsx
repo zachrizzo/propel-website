@@ -194,7 +194,7 @@ function ListIcon({ positive }: { positive: boolean }) {
   return (
     <span
       className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${
-        positive ? "bg-emerald-400/15 text-emerald-300" : "bg-rose-400/10 text-rose-300/80"
+        positive ? "bg-emerald-400/15 text-emerald-700" : "bg-rose-400/10 text-rose-600"
       }`}
       aria-hidden
     >
@@ -320,7 +320,7 @@ export default async function Home() {
           <div className="mt-12 grid gap-5 md:grid-cols-2">
             <Reveal>
               <div className="h-full rounded-2xl border border-iris-400/10 bg-ink-800/40 p-7">
-                <span className="font-mono text-[11px] uppercase tracking-widest text-rose-300/80">Every time, by hand</span>
+                <span className="font-mono text-[11px] uppercase tracking-widest text-rose-600">Every time, by hand</span>
                 <h3 className="mt-3 font-display text-2xl font-semibold text-cream">Start over on another form</h3>
                 <ul className="mt-6 space-y-3">
                   {MANUAL_WORK.map((item) => (
@@ -334,7 +334,7 @@ export default async function Home() {
             </Reveal>
             <Reveal>
               <div className="ring-grad glass h-full rounded-2xl p-7">
-                <span className="font-mono text-[11px] uppercase tracking-widest text-emerald-300">With Propel</span>
+                <span className="font-mono text-[11px] uppercase tracking-widest text-emerald-700">With Propel</span>
                 <h3 className="mt-3 font-display text-2xl font-semibold text-cream">Pick up with your context ready</h3>
                 <ul className="mt-6 space-y-3">
                   {PROPEL_WORK.map((item) => (

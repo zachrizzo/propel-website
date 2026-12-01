@@ -467,8 +467,8 @@ function Scene({
 /* ──────────────────────────── the Propel side panel ──────────────────────────── */
 
 const STATUS: Record<Status, { label: string; className: string; dot: string }> = {
-  working: { label: "Working", className: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/30", dot: "bg-emerald-400 animate-pulse" },
-  asking: { label: "Needs you", className: "bg-amber-400/10 text-amber-300 ring-amber-400/35", dot: "bg-amber-400 animate-pulse" },
+  working: { label: "Working", className: "bg-emerald-400/10 text-emerald-700 ring-emerald-400/30", dot: "bg-emerald-400 animate-pulse" },
+  asking: { label: "Needs you", className: "bg-amber-400/10 text-amber-700 ring-amber-400/35", dot: "bg-amber-400 animate-pulse" },
   ready: { label: "Ready", className: "bg-iris-500/15 text-iris-300 ring-iris-400/35", dot: "bg-iris-400" },
 };
 
@@ -497,7 +497,7 @@ function SidePanel({ state, job, board, register }: { state: State; job: Job; bo
                 <span
                   key={n}
                   className="h-1 flex-1 rounded-full transition-colors duration-300"
-                  style={{ background: state.ready || n < state.step ? "#34d399" : n === state.step ? "#3193e9" : "rgba(161,175,189,0.18)" }}
+                  style={{ background: state.ready || n < state.step ? "#34d399" : n === state.step ? "#3193e9" : "rgba(100,116,139,0.3)" }}
                 />
               ))}
             </div>
@@ -525,7 +525,7 @@ function SidePanel({ state, job, board, register }: { state: State; job: Job; bo
         style={{ maxHeight: state.asking ? 120 : 0, opacity: state.asking ? 1 : 0, marginBottom: state.asking ? 8 : 0 }}
       >
         <div className="px-2.5 py-2">
-          <div className="text-[9px] font-semibold uppercase tracking-wide text-amber-300">Question for you</div>
+          <div className="text-[9px] font-semibold uppercase tracking-wide text-amber-700">Question for you</div>
           <div className="mt-1 text-[10.5px] font-medium leading-snug text-cream">{RELOCATE.label}</div>
           <div className="mt-2 grid grid-cols-2 gap-1.5">
             <span className="rounded-md border border-iris-400/20 py-1 text-center text-[10px] text-mist">Yes</span>
@@ -555,7 +555,7 @@ function SidePanel({ state, job, board, register }: { state: State; job: Job; bo
 
       <div className="flex items-center justify-between border-t border-iris-400/10 px-3 py-2 text-[9.5px]">
         <span className="text-fog">{APPLICANT.first}&apos;s applications</span>
-        <span className="font-semibold text-emerald-300">{state.prepared} ready</span>
+        <span className="font-semibold text-emerald-700">{state.prepared} ready</span>
       </div>
     </aside>
   );
