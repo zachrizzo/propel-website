@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Logo from "./Logo";
 import { site } from "@/lib/site";
+import { createClient } from "@/lib/supabase/browser";
 
 const links = [
   { href: "/#how", label: "How it works" },
@@ -14,11 +15,24 @@ const links = [
 
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  useEffect(() => {
+    let active = true;
+    createClient()
+      .auth.getUser()
+      .then(({ data }) => {
+        if (active) setSignedIn(Boolean(data.user));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -43,6 +57,12 @@ export default function Nav() {
           ))}
         </nav>
         <div className="flex items-center gap-5">
+        <a
+          href={signedIn ? "/account" : "/login"}
+          className="text-[14px] font-medium text-mist transition-colors hover:text-cream"
+        >
+          {signedIn ? "Account" : "Log in"}
+        </a>
         <a
           href={site.downloads.chrome}
           className="inline-flex items-center gap-2 rounded-full bg-cream px-4 py-2 font-display text-[14px] font-semibold text-ink transition-transform hover:scale-[1.04] active:scale-95"
