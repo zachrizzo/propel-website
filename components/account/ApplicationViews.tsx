@@ -2,6 +2,7 @@ import Link from "next/link";
 import Logo from "@/components/Logo";
 import { SignOut } from "@/components/account/AccountActions";
 import { formatApplicationDate, type Application } from "@/lib/applications";
+import { ActivityDate } from "./ActivityDate";
 
 const badgeColors: Record<Application["group"], string> = {
   submitted: "border-emerald-600/25 bg-emerald-500/10 text-emerald-800",
@@ -24,14 +25,19 @@ export function ApplicationHeader({ email }: { email: string | undefined }) {
 }
 
 export function ApplicationBadge({ application }: { application: Application }) {
+  const color = application.email ? "border-violet-600/20 bg-violet-500/10 text-violet-800"
+    : application.status === "Ready to submit" ? badgeColors.active
+    : application.status === "Marked complete" ? badgeColors.submitted
+    : badgeColors[application.group];
   return (
-    <span className={`inline-flex w-fit rounded-full border px-2.5 py-1 text-xs font-semibold ${badgeColors[application.group]}`}>
+    <span className={`inline-flex w-fit rounded-full border px-2.5 py-1 text-xs font-semibold ${color}`}>
       {application.status}
     </span>
   );
 }
 
-export function ApplicationDate({ value }: { value: number }) {
+export function ApplicationDate({ value, activity = false }: { value: number; activity?: boolean }) {
   const date = formatApplicationDate(value);
-  return date ? <time dateTime={date.iso}>{date.label}</time> : null;
+  if (!date) return null;
+  return activity ? <ActivityDate iso={date.iso} label={date.label} /> : <time dateTime={date.iso}>{date.label}</time>;
 }

@@ -41,7 +41,7 @@ type Row = Record<string, unknown>;
 type JournalTask = { taskId: string; row: Row; effects: unknown[] };
 const CURRENT_PREFIX = "journal_task:";
 const LEGACY_PREFIX = "journal:tasks:";
-const JOURNAL_PAGE_SIZE = 100;
+const JOURNAL_PAGE_SIZE = 200;
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -141,7 +141,7 @@ function statusOf(state: string, reason: string, confirmedOnSite: boolean, sentB
     case "completed":
       if (reason === "sent_per_person") return { status: "Submitted by you", group: "submitted", summary: "You told Propel this application went through." };
       if (confirmedOnSite) return { status: "Submitted", group: "submitted", summary: "The job site confirmed the submission." };
-      return { status: "Completed", group: "ended", summary: "Propel marked this attempt complete." };
+      return { status: "Marked complete", group: "ended", summary: "Propel marked this attempt complete." };
     case "ready":
     case "running":
     case "reconciling":
@@ -149,7 +149,7 @@ function statusOf(state: string, reason: string, confirmedOnSite: boolean, sentB
     case "waiting_user":
       return { status: "Needs answers", group: "attention", summary: "Open the extension to answer the application’s questions." };
     case "needs_review":
-      if (reason === "ready_for_user_submission") return { status: "Ready for you to submit", group: "attention", summary: "Review the form in Chrome and submit it when you’re ready." };
+      if (reason === "ready_for_user_submission") return { status: "Ready to submit", group: "attention", summary: "Review the form in Chrome and submit it when you’re ready." };
       if (reason === "application_refused") return { status: "Not sent", group: "attention", summary: "The job site did not accept the submission. Open the extension to review it." };
       if (/login|captcha|mfa|verification/.test(reason)) return { status: "Sign-in or verification needed", group: "attention", summary: "Finish the check on the job site to continue in the extension." };
       return { status: "Needs review", group: "attention", summary: "Open the extension to see what this application needs." };
@@ -262,26 +262,38 @@ function readTask(record: { record_id: string; payload: unknown }, current: bool
   return current && record.record_id !== CURRENT_PREFIX + task?.taskId ? null : task;
 }
 
-/** Page through the journal by record ID so accounts can see history beyond the API's row limit. */
-export async function listApplications(supabase: JournalClient, userId: string): Promise<Application[]> {
+async function applicationsByFormat(supabase: JournalClient, userId: string, prefix: string) {
   const byTask = new Map<string, Application | null>();
-  for (const prefix of [CURRENT_PREFIX, LEGACY_PREFIX]) {
-    let after = "";
-    for (;;) {
-      const query = journalRecords(supabase, userId).like("record_id", prefix + "%")
-        .order("record_id").limit(JOURNAL_PAGE_SIZE);
-      const { data, error } = await (after ? query.gt("record_id", after) : query);
-      if (error) throw error;
-      for (const record of data ?? []) {
-        const task = readTask(record, prefix === CURRENT_PREFIX);
-        if (task && !byTask.has(task.taskId)) byTask.set(task.taskId, applicationFromTask(task));
-      }
-      if (!data?.length || data.length < JOURNAL_PAGE_SIZE) break;
-      after = data[data.length - 1].record_id;
+  let after = "";
+  for (;;) {
+    const query = journalRecords(supabase, userId).like("record_id", prefix + "%")
+      .order("record_id").limit(JOURNAL_PAGE_SIZE);
+    const { data, error } = await (after ? query.gt("record_id", after) : query);
+    if (error) throw error;
+    for (const record of data ?? []) {
+      const task = readTask(record, prefix === CURRENT_PREFIX);
+      if (task && !byTask.has(task.taskId)) byTask.set(task.taskId, applicationFromTask(task));
     }
+    if (!data?.length || data.length < JOURNAL_PAGE_SIZE) return byTask;
+    after = data[data.length - 1].record_id;
   }
-  return [...byTask.values()].filter((application) => application !== null)
-    .sort((a, b) => b.createdAt - a.createdAt || a.taskId.localeCompare(b.taskId));
+}
+
+export function lastApplicationActivity(application: Application): number {
+  return application.updatedAt || application.createdAt;
+}
+
+/** A current-format record takes precedence over its legacy copy. */
+export async function listApplications(supabase: JournalClient, userId: string): Promise<Application[]> {
+  const [current, legacy] = await Promise.all([
+    applicationsByFormat(supabase, userId, CURRENT_PREFIX),
+    applicationsByFormat(supabase, userId, LEGACY_PREFIX),
+  ]);
+  for (const [taskId, application] of legacy) {
+    if (!current.has(taskId)) current.set(taskId, application);
+  }
+  return [...current.values()].filter((application) => application !== null)
+    .sort((a, b) => lastApplicationActivity(b) - lastApplicationActivity(a) || a.taskId.localeCompare(b.taskId));
 }
 
 export async function getApplication(supabase: JournalClient, userId: string, taskId: string): Promise<Application | null> {
