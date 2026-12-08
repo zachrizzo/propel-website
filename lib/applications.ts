@@ -41,7 +41,18 @@ type Row = Record<string, unknown>;
 type JournalTask = { taskId: string; row: Row; effects: unknown[] };
 const CURRENT_PREFIX = "journal_task:";
 const LEGACY_PREFIX = "journal:tasks:";
-const JOURNAL_PAGE_SIZE = 200;
+const INDEX_PAGE_SIZE = 500;
+const PAYLOAD_BATCH_SIZE = 35;
+const PAYLOAD_CONCURRENCY = 6;
+const SUMMARY_CACHE_SIZE = 3000;
+const SUMMARY_MAX_BYTES = 8192;
+
+type JournalRef = { id: string; hash: string; activity: number };
+type Candidate = { current?: JournalRef; legacy?: JournalRef; activity: number };
+type Summary = { application: Application | null } | null;
+
+// A fresh, owner-scoped index read decides which revisions may be reused.
+const summaries = new Map<string, Summary>();
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -247,9 +258,9 @@ export function isApplicationId(taskId: string): boolean {
   return /^[A-Za-z0-9_.:-]{1,128}$/.test(taskId) && taskId !== "." && taskId !== "..";
 }
 
-function journalRecords(supabase: JournalClient, userId: string) {
+function journalRecords<Columns extends string>(supabase: JournalClient, userId: string, columns: Columns) {
   return supabase.from("agent_records")
-    .select("record_id,payload")
+    .select(columns)
     .eq("user_id", userId)
     .eq("kind", "journal")
     .eq("deleted", false);
@@ -262,48 +273,135 @@ function readTask(record: { record_id: string; payload: unknown }, current: bool
   return current && record.record_id !== CURRENT_PREFIX + task?.taskId ? null : task;
 }
 
-async function applicationsByFormat(supabase: JournalClient, userId: string, prefix: string) {
-  const byTask = new Map<string, Application | null>();
+type IndexRow = {
+  record_id: string;
+  content_hash: string;
+  activity: string | null;
+  created?: string | null;
+  task_id?: string | null;
+};
+
+async function journalIndex(supabase: JournalClient, userId: string, current: boolean) {
+  const prefix = current ? CURRENT_PREFIX : LEGACY_PREFIX;
+  // Current journals already carry their task activity outside the compressed body.
+  // Untimestamped journals must be decoded before the date cutoff can be trusted.
+  const columns = current
+    ? "record_id,content_hash,activity:payload->>updatedAt"
+    : "record_id,content_hash,activity:payload->row->>updated_at,created:payload->row->>created_at,task_id:payload->row->>task_id";
+  const index = new Map<string, JournalRef>();
   let after = "";
   for (;;) {
-    const query = journalRecords(supabase, userId).like("record_id", prefix + "%")
-      .order("record_id").limit(JOURNAL_PAGE_SIZE);
-    const { data, error } = await (after ? query.gt("record_id", after) : query);
+    const query = journalRecords(supabase, userId, columns).like("record_id", prefix + "%")
+      .order("record_id").limit(INDEX_PAGE_SIZE);
+    const { data, error } = await (after ? query.gt("record_id", after) : query)
+      .overrideTypes<IndexRow[], { merge: false }>();
     if (error) throw error;
-    for (const record of data ?? []) {
-      const task = readTask(record, prefix === CURRENT_PREFIX);
-      if (task && !byTask.has(task.taskId)) byTask.set(task.taskId, applicationFromTask(task));
+    for (const row of data ?? []) {
+      if (!row.record_id.startsWith(prefix)) continue;
+      const taskId = current ? row.record_id.slice(prefix.length) : row.task_id ?? "";
+      if (!isApplicationId(taskId) || index.has(taskId)) continue;
+      const activity = time(row.activity) || (current ? Infinity : time(row.created));
+      index.set(taskId, { id: row.record_id, hash: row.content_hash, activity });
     }
-    if (!data?.length || data.length < JOURNAL_PAGE_SIZE) return byTask;
+    if (!data?.length || data.length < INDEX_PAGE_SIZE) return index;
     after = data[data.length - 1].record_id;
   }
+}
+
+type PayloadRow = { record_id: string; content_hash: string; payload: unknown };
+
+async function readSummaries(supabase: JournalClient, userId: string, refs: JournalRef[]) {
+  const result = new Map<string, Summary>();
+  const missing: JournalRef[] = [];
+  const cacheKey = (id: string, hash: string) => `${userId}/${id}/${hash}`;
+  for (const ref of refs) {
+    const key = cacheKey(ref.id, ref.hash);
+    const cached = summaries.get(key);
+    if (cached === undefined) {
+      missing.push(ref);
+      continue;
+    }
+    summaries.delete(key);
+    summaries.set(key, cached);
+    result.set(ref.id, cached);
+  }
+
+  const batches: JournalRef[][] = [];
+  for (let start = 0; start < missing.length; start += PAYLOAD_BATCH_SIZE) {
+    batches.push(missing.slice(start, start + PAYLOAD_BATCH_SIZE));
+  }
+  for (let start = 0; start < batches.length; start += PAYLOAD_CONCURRENCY) {
+    await Promise.all(batches.slice(start, start + PAYLOAD_CONCURRENCY).map(async (batch) => {
+      const { data, error } = await journalRecords(supabase, userId, "record_id,content_hash,payload")
+        .in("record_id", batch.map((ref) => ref.id)).overrideTypes<PayloadRow[], { merge: false }>();
+      if (error) throw error;
+      for (const record of data ?? []) {
+        const task = readTask(record, record.record_id.startsWith(CURRENT_PREFIX));
+        const summary = task ? { application: applicationFromTask(task) } : null;
+        result.set(record.record_id, summary);
+        if (Buffer.byteLength(JSON.stringify(summary)) <= SUMMARY_MAX_BYTES) {
+          summaries.set(cacheKey(record.record_id, record.content_hash), summary);
+          if (summaries.size > SUMMARY_CACHE_SIZE) summaries.delete(summaries.keys().next().value!);
+        }
+      }
+    }));
+  }
+  return result;
 }
 
 export function lastApplicationActivity(application: Application): number {
   return application.updatedAt || application.createdAt;
 }
 
-/** A current-format record takes precedence over its legacy copy. */
-export async function listApplications(supabase: JournalClient, userId: string): Promise<Application[]> {
+function byRecentActivity(a: Application, b: Application) {
+  return lastApplicationActivity(b) - lastApplicationActivity(a) || a.taskId.localeCompare(b.taskId);
+}
+
+/** Read just enough journal bodies for an unfiltered page. Filtered views search the complete history. */
+export async function listApplications(supabase: JournalClient, userId: string, through?: number) {
   const [current, legacy] = await Promise.all([
-    applicationsByFormat(supabase, userId, CURRENT_PREFIX),
-    applicationsByFormat(supabase, userId, LEGACY_PREFIX),
+    journalIndex(supabase, userId, true),
+    journalIndex(supabase, userId, false),
   ]);
-  for (const [taskId, application] of legacy) {
-    if (!current.has(taskId)) current.set(taskId, application);
+  const candidates: Candidate[] = [];
+  for (const [taskId, ref] of current) {
+    const older = legacy.get(taskId);
+    candidates.push({ current: ref, legacy: older, activity: Math.max(ref.activity, older?.activity ?? 0) });
+    legacy.delete(taskId);
   }
-  return [...current.values()].filter((application) => application !== null)
-    .sort((a, b) => lastApplicationActivity(b) - lastApplicationActivity(a) || a.taskId.localeCompare(b.taskId));
+  for (const ref of legacy.values()) candidates.push({ legacy: ref, activity: ref.activity });
+  candidates.sort((a, b) => b.activity - a.activity);
+
+  const applications: Application[] = [];
+  const batchSize = through === undefined ? PAYLOAD_BATCH_SIZE * PAYLOAD_CONCURRENCY
+    : Math.min(PAYLOAD_BATCH_SIZE * PAYLOAD_CONCURRENCY, Math.max(PAYLOAD_BATCH_SIZE, through));
+  for (let start = 0; start < candidates.length; start += batchSize) {
+    const batch = candidates.slice(start, start + batchSize);
+    const refs = batch.flatMap(({ current, legacy }) => [current, legacy].filter((ref) => ref !== undefined));
+    const loaded = await readSummaries(supabase, userId, refs);
+    for (const { current, legacy } of batch) {
+      const summary = (current && loaded.get(current.id)) ?? (legacy && loaded.get(legacy.id));
+      if (summary?.application) applications.push(summary.application);
+    }
+    const next = candidates[start + batchSize];
+    if (next && through !== undefined && applications.length >= through) {
+      applications.sort(byRecentActivity);
+      if (lastApplicationActivity(applications[through - 1]) > next.activity) {
+        return { applications: applications.slice(0, through), complete: false };
+      }
+    }
+  }
+  return { applications: applications.sort(byRecentActivity), complete: true };
 }
 
 export async function getApplication(supabase: JournalClient, userId: string, taskId: string): Promise<Application | null> {
   if (!isApplicationId(taskId)) return null;
-  const current = await journalRecords(supabase, userId).eq("record_id", CURRENT_PREFIX + taskId).maybeSingle();
+  const current = await journalRecords(supabase, userId, "record_id,payload").eq("record_id", CURRENT_PREFIX + taskId).maybeSingle();
   if (current.error) throw current.error;
   const task = current.data && readTask(current.data, true);
   if (task) return applicationFromTask(task);
 
-  const legacy = await journalRecords(supabase, userId).like("record_id", LEGACY_PREFIX + "%")
+  const legacy = await journalRecords(supabase, userId, "record_id,payload").like("record_id", LEGACY_PREFIX + "%")
     .eq("payload->row->>task_id", taskId).limit(1).maybeSingle();
   if (legacy.error) throw legacy.error;
   const olderTask = legacy.data && readTask(legacy.data, false);

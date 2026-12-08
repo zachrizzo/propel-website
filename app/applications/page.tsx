@@ -40,17 +40,7 @@ function historyUrl({ status, channel, q, page }: Filters): string {
   return search ? `/applications?${search}` : "/applications";
 }
 
-function Dashboard({ applications, filters }: { applications: Application[]; filters: Filters }) {
-  const query = filters.q.toLowerCase();
-  const filtered = applications.filter((application) =>
-    (filters.channel === "all" || application.email) &&
-    (filters.status === "all" || filters.status === application.group) &&
-    (!query || `${application.role} ${application.company} ${application.url} ${application.email?.to ?? ""}`.toLowerCase().includes(query)),
-  );
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const page = Math.min(filters.page, pageCount);
-  const start = (page - 1) * PAGE_SIZE;
-  const visible = filtered.slice(start, start + PAGE_SIZE);
+function ApplicationFilters({ filters }: { filters: Filters }) {
   const clean = { ...filters, page: 1 };
   const segments: Array<{ label: string; status: Filters["status"]; channel: Filters["channel"] }> = [
     { label: "All", status: "all", channel: "all" },
@@ -61,7 +51,6 @@ function Dashboard({ applications, filters }: { applications: Application[]; fil
   if (filters.status === "active" || filters.status === "ended") {
     segments.push({ label: statuses[filters.status], status: filters.status, channel: "all" });
   }
-  const rowGrid = "sm:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(6.5rem,.65fr)_1rem]";
 
   return (
     <>
@@ -83,6 +72,7 @@ function Dashboard({ applications, filters }: { applications: Application[]; fil
             <Link
               key={label}
               href={historyUrl({ ...clean, status, channel })}
+              prefetch={false}
               aria-current={active ? "true" : undefined}
               className={`border-r border-ink-600 px-3.5 py-2.5 last:border-r-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-iris-700 sm:px-5 ${active ? "bg-iris-500/15 text-iris-700" : "text-mist hover:bg-ink-700"}`}
             >
@@ -91,7 +81,25 @@ function Dashboard({ applications, filters }: { applications: Application[]; fil
           );
         })}
       </nav>
+    </>
+  );
+}
 
+function Dashboard({ applications, filters, complete }: { applications: Application[]; filters: Filters; complete: boolean }) {
+  const query = filters.q.toLowerCase();
+  const filtered = applications.filter((application) =>
+    (filters.channel === "all" || application.email) &&
+    (filters.status === "all" || filters.status === application.group) &&
+    (!query || `${application.role} ${application.company} ${application.url} ${application.email?.to ?? ""}`.toLowerCase().includes(query)),
+  );
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const page = Math.min(filters.page, pageCount);
+  const start = (page - 1) * PAGE_SIZE;
+  const visible = filtered.slice(start, start + PAGE_SIZE);
+  const rowGrid = "sm:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(6.5rem,.65fr)_1rem]";
+
+  return (
+    <>
       <section aria-label="Application history" className="mt-5 overflow-hidden rounded-2xl border border-ink-600 bg-white">
         {visible.length ? (
           <>
@@ -127,16 +135,16 @@ function Dashboard({ applications, filters }: { applications: Application[]; fil
             <h2 className="font-display text-lg font-semibold text-cream">
               {filters.channel === "email" && !filters.q && filters.status === "all" ? "No emailed applications yet" : "No matching applications"}
             </h2>
-            <Link href="/applications" className="mt-2 inline-block text-sm font-semibold text-iris-700 underline underline-offset-4">Show all applications</Link>
+            <Link href="/applications" prefetch={false} className="mt-2 inline-block text-sm font-semibold text-iris-700 underline underline-offset-4">Show all applications</Link>
           </div>
         )}
       </section>
       {filtered.length > 0 && (
         <nav aria-label="Application pages" className="mt-4 flex flex-wrap items-center justify-between gap-3 px-1 text-sm">
-          <span className="text-mist">{start + 1}–{start + visible.length} of {filtered.length}</span>
+          <span className="text-mist">{start + 1}–{start + visible.length}{complete ? ` of ${filtered.length}` : ""}</span>
           <div className="flex gap-3">
-            {page > 1 && <Link href={historyUrl({ ...filters, page: page - 1 })} className={secondaryButton}>Previous</Link>}
-            {page < pageCount && <Link href={historyUrl({ ...filters, page: page + 1 })} className={primaryButton}>Next</Link>}
+            {page > 1 && <Link href={historyUrl({ ...filters, page: page - 1 })} prefetch={false} className={secondaryButton}>Previous</Link>}
+            {page < pageCount && <Link href={historyUrl({ ...filters, page: page + 1 })} prefetch={false} className={primaryButton}>Next</Link>}
           </div>
         </nav>
       )}
@@ -149,17 +157,18 @@ async function ApplicationHistory({ supabase, userId, filters }: {
   userId: string;
   filters: Filters;
 }) {
-  let applications: Application[] | null = null;
+  const unfiltered = !filters.q && filters.status === "all" && filters.channel === "all";
+  let history: Awaited<ReturnType<typeof listApplications>> | null = null;
   try {
-    applications = await listApplications(supabase, userId);
+    history = await listApplications(supabase, userId, unfiltered ? filters.page * PAGE_SIZE + 1 : undefined);
   } catch {
     // Keep a service error separate from an empty history.
   }
 
-  if (applications === null) {
+  if (history === null) {
     return <div className="mt-6"><Notice tone="error">We couldn&rsquo;t load your applications. <a href={historyUrl(filters)} className="underline">Try again</a>.</Notice></div>;
   }
-  if (applications.length === 0) {
+  if (history.applications.length === 0) {
     return (
         <section className="mt-7 rounded-3xl border border-ink-600 bg-white p-6 sm:p-8">
           <h2 className="font-display text-xl font-semibold text-cream">No applications yet</h2>
@@ -168,7 +177,7 @@ async function ApplicationHistory({ supabase, userId, filters }: {
         </section>
     );
   }
-  return <Dashboard applications={applications} filters={filters} />;
+  return <Dashboard {...history} filters={filters} />;
 }
 
 export default async function ApplicationsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -181,7 +190,8 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
     <main className="relative mx-auto max-w-5xl px-4 pb-16 pt-7 sm:px-6">
       <ApplicationHeader email={user.email} />
       <h1 className="mt-10 font-display text-3xl font-bold tracking-tight text-cream sm:text-4xl">Your applications</h1>
-      <Suspense fallback={<p className="mt-6 rounded-2xl border border-ink-600 bg-white p-5 text-sm text-mist" role="status">Loading applications…</p>}>
+      <ApplicationFilters filters={filters} />
+      <Suspense key={historyUrl(filters)} fallback={<p className="mt-5 rounded-2xl border border-ink-600 bg-white p-5 text-sm text-mist" role="status">Loading applications…</p>}>
         <ApplicationHistory supabase={supabase} userId={user.id} filters={filters} />
       </Suspense>
     </main>
