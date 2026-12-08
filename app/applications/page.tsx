@@ -1,129 +1,179 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import Logo from "@/components/Logo";
-import { SignOut } from "@/components/account/AccountActions";
-import { Notice, primaryButton } from "@/components/account/ui";
-import { listApplications, type Application } from "@/lib/applications";
+import { ApplicationBadge, ApplicationDate, ApplicationHeader } from "@/components/account/ApplicationViews";
+import { inputClass, Notice, primaryButton, secondaryButton } from "@/components/account/ui";
+import { listApplications, type Application, type ApplicationGroup } from "@/lib/applications";
 import { site } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Your applications",
-  description: "The job applications Propel has worked on for you.",
+  description: "Your Propel application history and status.",
   alternates: { canonical: "/applications" },
   robots: { index: false, follow: false },
 };
 export const dynamic = "force-dynamic";
 
-const TONE: Record<Application["tone"], string> = {
-  done: "border-emerald-600/30 bg-emerald-500/10 text-emerald-700",
-  active: "border-iris-500/25 bg-iris-500/10 text-iris-700",
-  attention: "border-amber-500/35 bg-amber-500/10 text-amber-700",
-  ended: "border-ink-600 bg-ink-700/60 text-mist",
-};
+type Filters = { status: ApplicationGroup | "all"; channel: "all" | "email"; q: string; page: number };
+type SearchParams = Record<string, string | string[] | undefined>;
+const PAGE_SIZE = 25;
+const statuses: { value: Filters["status"]; label: string }[] = [
+  { value: "all", label: "All applications" },
+  { value: "attention", label: "Needs you" },
+  { value: "active", label: "In progress" },
+  { value: "submitted", label: "Submitted" },
+  { value: "ended", label: "Other outcomes" },
+];
 
-function formatDate(createdAt: number): string {
-  if (!createdAt) return "";
-  const date = new Date(createdAt);
-  return Number.isNaN(date.getTime())
-    ? ""
-    : date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+function getFilters(query: SearchParams): Filters {
+  return {
+    status: statuses.find(({ value }) => value === query.status)?.value ?? "all",
+    channel: query.channel === "email" ? "email" : "all",
+    q: typeof query.q === "string" ? query.q.trim().slice(0, 100) : "",
+    page: typeof query.page === "string" && /^[1-9]\d{0,5}$/.test(query.page) ? Number(query.page) : 1,
+  };
 }
 
-function summary(applications: Application[]): string {
-  const count = (tone: Application["tone"]) => applications.filter((a) => a.tone === tone).length;
-  const parts = [`${applications.length} ${applications.length === 1 ? "application" : "applications"}`];
-  if (count("done")) parts.push(`${count("done")} submitted`);
-  if (count("active")) parts.push(`${count("active")} in progress`);
-  if (count("attention")) parts.push(`${count("attention")} needing your attention`);
-  return parts.join(" · ");
+function historyUrl({ status, channel, q, page }: Filters): string {
+  const query = new URLSearchParams();
+  if (channel === "email") query.set("channel", channel);
+  if (status !== "all") query.set("status", status);
+  if (q) query.set("q", q);
+  if (page > 1) query.set("page", String(page));
+  const search = query.toString();
+  return search ? `/applications?${search}` : "/applications";
 }
 
-export default async function ApplicationsPage() {
+function Dashboard({ applications, filters }: { applications: Application[]; filters: Filters }) {
+  const query = filters.q.toLowerCase();
+  const matches = applications.filter((application) =>
+    (filters.channel === "all" || application.email) &&
+    (!query || `${application.role} ${application.company} ${application.url} ${application.email?.to ?? ""}`.toLowerCase().includes(query)),
+  );
+  const counts = { all: matches.length, attention: 0, active: 0, submitted: 0, ended: 0 };
+  for (const application of matches) counts[application.group]++;
+  const filtered = filters.status === "all" ? matches : matches.filter((application) => application.group === filters.status);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const page = Math.min(filters.page, pageCount);
+  const start = (page - 1) * PAGE_SIZE;
+  const visible = filtered.slice(start, start + PAGE_SIZE);
+  const clean = { ...filters, page: 1 };
+
+  return (
+    <>
+      <nav aria-label="Filter by status" className="mt-7 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
+        {statuses.map(({ value, label }) => {
+          const active = value === filters.status;
+          return (
+            <Link
+              key={value}
+              href={historyUrl({ ...clean, status: value })}
+              aria-current={active ? "true" : undefined}
+              className={`rounded-2xl border p-3.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-iris-700 sm:p-4 ${active ? "border-iris-500/45 bg-iris-500/10" : "border-ink-600 bg-white hover:border-iris-500/40"}`}
+            >
+              <span className="block text-xs font-semibold text-mist">{label}</span>
+              <span className="mt-1 block font-display text-2xl font-bold tabular-nums text-cream">{counts[value]}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      <section aria-label="Application history" className="mt-6 overflow-hidden rounded-3xl border border-ink-600 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink-600 px-4 py-4 sm:px-6">
+          <nav aria-label="Filter by submission method" className="flex items-center gap-2 text-sm font-semibold">
+            {([["all", "All methods"], ["email", "Email only"]] as const).map(([channel, label]) => (
+              <Link
+                key={channel}
+                href={historyUrl({ ...clean, channel, status: "all" })}
+                aria-current={filters.channel === channel ? "true" : undefined}
+                className={`rounded-full px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-iris-700 ${filters.channel === channel ? "bg-iris-500/10 text-iris-700" : "text-mist hover:bg-ink-700"}`}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <form action="/applications" className="flex w-full min-w-0 gap-2 sm:w-auto" role="search" aria-label="Search applications">
+            {filters.channel === "email" && <input type="hidden" name="channel" value="email" />}
+            {filters.status !== "all" && <input type="hidden" name="status" value={filters.status} />}
+            <label htmlFor="application-search" className="sr-only">Search by job title or company</label>
+            <input key={filters.q} id="application-search" name="q" type="search" defaultValue={filters.q} placeholder="Job title or company" maxLength={100} className={`${inputClass} min-w-0 sm:w-52`} />
+            <button type="submit" className={`shrink-0 ${secondaryButton}`}>Search</button>
+          </form>
+        </div>
+        {visible.length ? (
+          <ul className="divide-y divide-ink-600">
+            {visible.map((application) => (
+              <li key={application.taskId}>
+                <Link
+                  href={`/applications/${encodeURIComponent(application.taskId)}`}
+                  prefetch={false}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-4 transition hover:bg-ink-700/50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-iris-700 sm:px-6"
+                >
+                  <div className="min-w-0">
+                    <p className="break-words font-display text-base font-semibold text-cream">{application.role}</p>
+                    <p className="mt-0.5 break-words text-sm text-mist">
+                      {application.company}
+                      {application.company && application.createdAt ? " · " : ""}
+                      <ApplicationDate value={application.createdAt} />
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <ApplicationBadge application={application} />
+                    <span aria-hidden="true" className="hidden text-lg text-iris-700 sm:inline">›</span>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="px-5 py-10 text-center">
+            <h2 className="font-display text-lg font-semibold text-cream">
+              {filters.channel === "email" && !filters.q && filters.status === "all" ? "No emailed applications yet" : "No matching applications"}
+            </h2>
+            <Link href="/applications" className="mt-2 inline-block text-sm font-semibold text-iris-700 underline underline-offset-4">Show all applications</Link>
+          </div>
+        )}
+        {pageCount > 1 && (
+          <nav aria-label="Application pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-600 px-4 py-4 text-sm sm:px-6">
+            <span className="text-mist">{start + 1}–{start + visible.length} of {filtered.length}</span>
+            <div className="flex gap-3">
+              {page > 1 && <Link href={historyUrl({ ...filters, page: page - 1 })} className={secondaryButton}>Previous</Link>}
+              {page < pageCount && <Link href={historyUrl({ ...filters, page: page + 1 })} className={secondaryButton}>Next</Link>}
+            </div>
+          </nav>
+        )}
+      </section>
+    </>
+  );
+}
+
+export default async function ApplicationsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const filters = getFilters(await searchParams);
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) redirect("/login?next=/applications");
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(`/login?${new URLSearchParams({ next: historyUrl(filters) })}`);
 
   let applications: Application[] | null = null;
   try {
-    applications = await listApplications();
+    applications = await listApplications(supabase, user.id);
   } catch {
-    applications = null;
+    // Keep a service error separate from an empty history.
   }
 
   return (
-    <main className="relative mx-auto max-w-4xl px-5 pb-20 pt-8">
-      <header className="flex items-center justify-between gap-4">
-        <a href="/" aria-label="Propel home"><Logo /></a>
-        <div className="flex items-center gap-4">
-          <a href="/account" className="text-[13.5px] font-medium text-iris-700 underline-offset-4 hover:underline">Account</a>
-          <span className="hidden max-w-[180px] truncate text-[13.5px] text-mist sm:block sm:max-w-[240px]">{auth.user.email}</span>
-          <SignOut />
-        </div>
-      </header>
-
-      <p className="mt-14 font-mono text-[12px] uppercase tracking-[0.18em] text-iris-400">Applications</p>
-      <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-cream">Your applications</h1>
-      <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-mist">
-        Every application Propel has worked on for you, synced from the extension. An application counts once
-        Propel starts filling in its form.
-      </p>
-
+    <main className="relative mx-auto max-w-5xl px-4 pb-16 pt-7 sm:px-6">
+      <ApplicationHeader email={user.email} />
+      <h1 className="mt-10 font-display text-3xl font-bold tracking-tight text-cream sm:text-4xl">Your applications</h1>
       {applications === null ? (
-        <div className="mt-8">
-          <Notice tone="error">We couldn&rsquo;t load your applications just now. Refresh the page, or email {site.email} if it keeps happening.</Notice>
-        </div>
+        <div className="mt-6"><Notice tone="error">We couldn&rsquo;t load your applications. <a href={historyUrl(filters)} className="underline">Try again</a>.</Notice></div>
       ) : applications.length === 0 ? (
-        <section className="ring-grad glass mt-8 rounded-3xl p-6 sm:p-8">
+        <section className="mt-7 rounded-3xl border border-ink-600 bg-white p-6 sm:p-8">
           <h2 className="font-display text-xl font-semibold text-cream">No applications yet</h2>
-          <p className="mt-2 max-w-xl text-[14.5px] leading-relaxed text-mist">
-            When you apply to a job with the Propel extension, the application shows up here with its status.
-            Open the extension on a job posting to start your first one.
-          </p>
-          <div className="mt-6">
-            <a href={site.downloads.chrome} className={primaryButton}>Get Propel for Chrome</a>
-          </div>
+          <p className="mt-2 text-sm leading-relaxed text-mist">Open Propel in Chrome on a job posting to start an application.</p>
+          <a href={site.downloads.chrome} className={`mt-5 ${primaryButton}`}>Get Propel for Chrome</a>
         </section>
-      ) : (
-        <>
-          <p className="mt-5 text-[14px] text-fog">{summary(applications)}</p>
-          <section className="ring-grad glass mt-5 overflow-hidden rounded-3xl">
-            <ul className="divide-y divide-iris-400/10">
-              {applications.map((application) => {
-                const date = formatDate(application.createdAt);
-                return (
-                  <li key={application.taskId} className="flex items-center justify-between gap-4 px-6 py-4 sm:px-8">
-                    <div className="min-w-0">
-                      {application.url ? (
-                        <a
-                          href={application.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="block truncate font-display text-[16px] font-semibold text-cream underline-offset-4 hover:underline"
-                        >
-                          {application.role}
-                        </a>
-                      ) : (
-                        <p className="truncate font-display text-[16px] font-semibold text-cream">{application.role}</p>
-                      )}
-                      <p className="mt-0.5 truncate text-[13.5px] text-mist">
-                        {[application.company, date].filter(Boolean).join(" · ")}
-                      </p>
-                    </div>
-                    <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${TONE[application.tone]}`}>
-                      {application.status}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-          <p className="mt-6 text-[13px] text-fog">
-            A status changes here as the extension works. Applications that need you continue in the extension,
-            in the browser where they started.
-          </p>
-        </>
-      )}
+      ) : <Dashboard applications={applications} filters={filters} />}
     </main>
   );
 }

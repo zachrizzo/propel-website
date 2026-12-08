@@ -1,5 +1,5 @@
 import { gunzipSync } from "node:zlib";
-import { createClient } from "@/lib/supabase/server";
+import type { createClient } from "@/lib/supabase/server";
 
 /**
  * The signed-in user's job applications, read from their extension journal.
@@ -16,27 +16,32 @@ import { createClient } from "@/lib/supabase/server";
  *   record per journal row; the payload is { table: "tasks", row } with the
  *   same task row shape.
  *
- * A task row's context_json is the task context: goal (whose "Pinned page:"
- * line names the job posting, as the extension panel reads it), and
- * browserTarget.pageUrl (the job URL). Status labels follow the panel's own
- * reading of task state: a completed task is a submitted application (the
- * engine only completes one when the site confirmed the application was sent,
- * the person sent it, or the job turns out to have been applied to already),
- * the waiting and paused states are applications parked on the person, and
- * every task counts as an application the way the extension's history lists it.
+ * The site renders a summary of the task and its submission evidence. It
+ * never sends the task journal, stored answers or model traces to the page.
  */
+
+export type ApplicationGroup = "submitted" | "active" | "attention" | "ended";
 
 export interface Application {
   taskId: string;
   role: string;
   company: string;
   status: string;
-  tone: "done" | "active" | "attention" | "ended";
+  group: ApplicationGroup;
   url: string;
   createdAt: number;
+  updatedAt: number;
+  submittedAt: number;
+  summary: string;
+  email: { sentAt: number; to: string; subject: string; threadId: string } | null;
 }
 
+type JournalClient = Awaited<ReturnType<typeof createClient>>;
 type Row = Record<string, unknown>;
+type JournalTask = { taskId: string; row: Row; effects: unknown[] };
+const CURRENT_PREFIX = "journal_task:";
+const LEGACY_PREFIX = "journal:tasks:";
+const JOURNAL_PAGE_SIZE = 100;
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -61,6 +66,15 @@ function parseJson(value: unknown): Row | null {
 /** The job a task is for, as its goal pins it: the text after "Pinned page: ". */
 function pinnedTitle(goal: string): string {
   return /\nPinned page: (.+)/.exec(goal)?.[1]?.trim() ?? "";
+}
+
+function postingUrl(value: unknown): string {
+  try {
+    const url = new URL(text(value));
+    return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password ? url.href : "";
+  } catch {
+    return "";
+  }
 }
 
 function siteOf(url: string): string {
@@ -91,8 +105,8 @@ function cleanTitle(title: string, url: string): string {
  */
 function splitRoleCompany(title: string, url: string): { role: string; company: string } {
   if (!title) return { role: "Job application", company: siteOf(url) };
-  const dotted = title.split(" · ");
-  if (dotted.length >= 2) return { role: dotted[0].trim(), company: dotted.slice(1).join(" · ").trim() };
+  const titled = /^(.+?) (?:·|@|at) (.+)$/.exec(title);
+  if (titled) return { role: titled[1].trim(), company: titled[2].trim() };
   const hiring = /^(.+?) hiring (.+?)(?: in .+)?$/.exec(title);
   if (hiring) return { role: hiring[2].trim(), company: hiring[1].trim() };
   const dashed = title.split(" - ");
@@ -100,109 +114,195 @@ function splitRoleCompany(title: string, url: string): { role: string; company: 
   return { role: title, company: siteOf(url) };
 }
 
-function statusOf(state: string, reasonCode: string): { status: string; tone: Application["tone"] } {
+function hasReceiptCriterion(context: Row): boolean {
+  const criteria = context.completionCriteria;
+  if (!Array.isArray(criteria)) return false;
+  return criteria.some((value) => {
+    if (typeof value !== "string" || !value.startsWith("browser_state:")) return false;
+    const criterion = parseJson(value.slice("browser_state:".length));
+    return criterion?.kind === "text" && (
+      (criterion.match === "submission_receipt" && criterion.text === "application") ||
+      (context.policyVersion === "development.ui.v1" && criterion.match === undefined && criterion.text === "Application submitted")
+    );
+  });
+}
+
+function statusOf(state: string, reason: string, confirmedOnSite: boolean, sentByEmail: boolean): Pick<Application, "status" | "group" | "summary"> {
+  if (sentByEmail) {
+    return { status: "Sent by email", group: "submitted", summary: "Gmail accepted the application email." };
+  }
+  if (reason === "application_already_applied") {
+    return { status: "Already applied", group: "ended", summary: "Propel found an earlier application for this job." };
+  }
+  if (reason === "job_closed") {
+    return { status: "Job closed", group: "ended", summary: "The posting is no longer accepting applications." };
+  }
   switch (state) {
     case "completed":
-      return reasonCode === "application_already_applied"
-        ? { status: "Already applied", tone: "done" }
-        : { status: "Submitted", tone: "done" };
+      if (reason === "sent_per_person") return { status: "Submitted by you", group: "submitted", summary: "You told Propel this application went through." };
+      if (confirmedOnSite) return { status: "Submitted", group: "submitted", summary: "The job site confirmed the submission." };
+      return { status: "Completed", group: "ended", summary: "Propel marked this attempt complete." };
     case "ready":
     case "running":
     case "reconciling":
-      return { status: "In progress", tone: "active" };
-    case "paused":
+      return { status: "In progress", group: "active", summary: "Propel is working on this application in Chrome." };
     case "waiting_user":
+      return { status: "Needs answers", group: "attention", summary: "Open the extension to answer the application’s questions." };
+    case "needs_review":
+      if (reason === "ready_for_user_submission") return { status: "Ready for you to submit", group: "attention", summary: "Review the form in Chrome and submit it when you’re ready." };
+      if (reason === "application_refused") return { status: "Not sent", group: "attention", summary: "The job site did not accept the submission. Open the extension to review it." };
+      if (/login|captcha|mfa|verification/.test(reason)) return { status: "Sign-in or verification needed", group: "attention", summary: "Finish the check on the job site to continue in the extension." };
+      return { status: "Needs review", group: "attention", summary: "Open the extension to see what this application needs." };
+    case "paused":
+      return { status: "Paused", group: "attention", summary: "Resume this application from the extension when you’re ready." };
     case "waiting_browser":
     case "waiting_service":
-    case "needs_review":
-      return { status: "Needs your attention", tone: "attention" };
+      return { status: "Waiting to continue", group: "attention", summary: "Open the extension to check whether this application can continue." };
     case "failed":
-      return { status: "Did not finish", tone: "ended" };
+      return { status: "Did not finish", group: "ended", summary: "Propel stopped before it could finish this application." };
     case "cancelled":
-      return { status: "Cancelled", tone: "ended" };
+      return { status: "Stopped", group: "ended", summary: "This attempt was stopped." };
     default:
-      return { status: state ? state.charAt(0).toUpperCase() + state.slice(1).replace(/_/g, " ") : "Unknown", tone: "ended" };
+      return { status: "Unknown", group: "ended", summary: "This record has no recognized application status." };
   }
 }
 
-function applicationFromTaskRow(taskId: string, row: Row): Application | null {
+function applicationFromTask({ taskId, row, effects }: JournalTask): Application | null {
   const context = parseJson(row.context_json) ?? {};
+  const domain = text(context.domain);
+  const reason = text(row.reason_code);
+  if ((domain && domain !== "applications") || reason === "jobs_queued_from_page") return null;
+
   const goal = text(context.goal);
   const target = parseJson(context.browserTarget);
-  const url = text(target?.pageUrl);
+  const url = postingUrl(target?.pageUrl);
   const title = cleanTitle(pinnedTitle(goal), url);
   const { role, company } = splitRoleCompany(title, url);
-  const { status, tone } = statusOf(text(row.state), text(row.reason_code));
+  const updatedAt = time(row.updated_at);
+  let email: Application["email"] = null;
+  let confirmedClick = false;
+  for (const entry of effects) {
+    const effect = parseJson(parseJson(entry)?.record_json);
+    if (effect?.status !== "confirmed") continue;
+    if (effect.reasonCode === "compatibility_click_sent_application") confirmedClick = true;
+    const intent = parseJson(effect.intent);
+    if (intent?.operation !== "send_email" || effect.reasonCode !== "email_application_sent") continue;
+    const refs = parseJson(effect.evidenceRefs);
+    const sentAt = time(effect.createdAt) || updatedAt;
+    if (!email || sentAt > email.sentAt) {
+      const threadId = text(refs?.threadId);
+      email = {
+        sentAt,
+        to: text(intent.targetRef).replace(/^mailto:/i, ""),
+        subject: text(refs?.subject),
+        threadId: /^[A-Za-z0-9_-]{1,128}$/.test(threadId) ? threadId : "",
+      };
+    }
+  }
+  const state = text(row.state);
+  const confirmedOnSite = confirmedClick || reason === "application_continued_verified" ||
+    (reason === "goal_verified" && hasReceiptCriterion(context));
+  const status = statusOf(state, reason, confirmedOnSite, Boolean(email));
   return {
     taskId,
     role,
     company,
-    status,
-    tone,
     url,
     createdAt: time(row.created_at),
+    updatedAt,
+    submittedAt: status.group === "submitted" ? email?.sentAt || updatedAt : 0,
+    ...status,
+    email,
   };
 }
 
 /** Decode a v2 journal task record's gzip body and read its one task row. */
-function taskRowFromV2(payload: Row): { taskId: string; row: Row } | null {
+function taskRowFromV2(payload: Row): JournalTask | null {
   if (payload.format !== "propel.journal.v2" || payload.type !== "task") return null;
   if (payload.encoding !== "gzip-base64" || typeof payload.data !== "string") return null;
   const taskId = text(payload.taskId);
-  if (!taskId) return null;
+  if (!isApplicationId(taskId)) return null;
   try {
-    const decoded = gunzipSync(Buffer.from(payload.data, "base64"), { maxOutputLength: 32 * 1024 * 1024 });
+    const decoded = gunzipSync(Buffer.from(payload.data, "base64"), { maxOutputLength: 64 * 1024 * 1024 });
     const body = parseJson(decoded.toString("utf-8"));
     const tables = parseJson(body?.tables);
     const tasks = tables?.tasks;
-    if (!Array.isArray(tasks) || !tasks.length) return null;
+    if (!Array.isArray(tasks) || tasks.length !== 1) return null;
     const row = parseJson(tasks[0]);
-    return row ? { taskId, row } : null;
+    const effects = Array.isArray(tables?.effects) ? tables.effects : [];
+    return row?.task_id === taskId ? { taskId, row, effects } : null;
   } catch {
     return null;
   }
 }
 
-function taskRowFromV1(payload: Row): { taskId: string; row: Row } | null {
+function taskRowFromV1(payload: Row): JournalTask | null {
   if (payload.table !== "tasks") return null;
   const row = parseJson(payload.row);
   const taskId = text(row?.task_id);
-  return row && taskId ? { taskId, row } : null;
+  return row && isApplicationId(taskId) ? { taskId, row, effects: [] } : null;
 }
 
-/** Every application in the user's journal, newest first. Throws only when the read itself fails. */
-export async function listApplications(): Promise<Application[]> {
-  const supabase = await createClient();
-  const [current, legacy] = await Promise.all([
-    supabase
-      .from("agent_records")
-      .select("payload")
-      .eq("kind", "journal")
-      .eq("deleted", false)
-      .like("record_id", "journal_task:%"),
-    supabase
-      .from("agent_records")
-      .select("payload")
-      .eq("kind", "journal")
-      .eq("deleted", false)
-      .like("record_id", "journal:tasks:%"),
-  ]);
-  if (current.error) throw current.error;
-  if (legacy.error) throw legacy.error;
+export function isApplicationId(taskId: string): boolean {
+  return /^[A-Za-z0-9_.:-]{1,128}$/.test(taskId) && taskId !== "." && taskId !== "..";
+}
 
-  const byTask = new Map<string, Application>();
-  // The v2 record is self-contained and current; a legacy row for the same
-  // task is the same application in the older format, never a second one.
-  for (const record of current.data ?? []) {
-    const found = taskRowFromV2(parseJson(record.payload) ?? {});
-    const application = found ? applicationFromTaskRow(found.taskId, found.row) : null;
-    if (application) byTask.set(application.taskId, application);
+function journalRecords(supabase: JournalClient, userId: string) {
+  return supabase.from("agent_records")
+    .select("record_id,payload")
+    .eq("user_id", userId)
+    .eq("kind", "journal")
+    .eq("deleted", false);
+}
+
+function readTask(record: { record_id: string; payload: unknown }, current: boolean): JournalTask | null {
+  const payload = parseJson(record.payload);
+  if (!payload) return null;
+  const task = current ? taskRowFromV2(payload) : taskRowFromV1(payload);
+  return current && record.record_id !== CURRENT_PREFIX + task?.taskId ? null : task;
+}
+
+/** Page through the journal by record ID so accounts can see history beyond the API's row limit. */
+export async function listApplications(supabase: JournalClient, userId: string): Promise<Application[]> {
+  const byTask = new Map<string, Application | null>();
+  for (const prefix of [CURRENT_PREFIX, LEGACY_PREFIX]) {
+    let after = "";
+    for (;;) {
+      const query = journalRecords(supabase, userId).like("record_id", prefix + "%")
+        .order("record_id").limit(JOURNAL_PAGE_SIZE);
+      const { data, error } = await (after ? query.gt("record_id", after) : query);
+      if (error) throw error;
+      for (const record of data ?? []) {
+        const task = readTask(record, prefix === CURRENT_PREFIX);
+        if (task && !byTask.has(task.taskId)) byTask.set(task.taskId, applicationFromTask(task));
+      }
+      if (!data?.length || data.length < JOURNAL_PAGE_SIZE) break;
+      after = data[data.length - 1].record_id;
+    }
   }
-  for (const record of legacy.data ?? []) {
-    const found = taskRowFromV1(parseJson(record.payload) ?? {});
-    if (!found || byTask.has(found.taskId)) continue;
-    const application = applicationFromTaskRow(found.taskId, found.row);
-    if (application) byTask.set(application.taskId, application);
-  }
-  return [...byTask.values()].sort((a, b) => b.createdAt - a.createdAt || a.taskId.localeCompare(b.taskId));
+  return [...byTask.values()].filter((application) => application !== null)
+    .sort((a, b) => b.createdAt - a.createdAt || a.taskId.localeCompare(b.taskId));
+}
+
+export async function getApplication(supabase: JournalClient, userId: string, taskId: string): Promise<Application | null> {
+  if (!isApplicationId(taskId)) return null;
+  const current = await journalRecords(supabase, userId).eq("record_id", CURRENT_PREFIX + taskId).maybeSingle();
+  if (current.error) throw current.error;
+  const task = current.data && readTask(current.data, true);
+  if (task) return applicationFromTask(task);
+
+  const legacy = await journalRecords(supabase, userId).like("record_id", LEGACY_PREFIX + "%")
+    .eq("payload->row->>task_id", taskId).limit(1).maybeSingle();
+  if (legacy.error) throw legacy.error;
+  const olderTask = legacy.data && readTask(legacy.data, false);
+  return olderTask?.taskId === taskId ? applicationFromTask(olderTask) : null;
+}
+
+export function formatApplicationDate(value: number) {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) return null;
+  return {
+    iso: date.toISOString(),
+    label: date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }),
+  };
 }
