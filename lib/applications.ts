@@ -17,8 +17,8 @@ import type { createClient } from "@/lib/supabase/server";
  *   record per journal row; the payload is { table: "tasks", row } with the
  *   same task row shape.
  *
- * The site renders a summary of the task and its submission evidence. It
- * never sends the task journal, stored answers or model traces to the page.
+ * List projections carry only summaries. The signed-in detail route also
+ * reads the recorded questions, answers and selected activity for one job.
  */
 
 export type ApplicationGroup = "submitted" | "active" | "attention" | "ended";
@@ -40,7 +40,17 @@ export interface Application {
 
 type JournalClient = Awaited<ReturnType<typeof createClient>>;
 type Row = Record<string, unknown>;
-type JournalTask = { taskId: string; row: Row; effects: unknown[] };
+type JournalTask = { taskId: string; row: Row; effects: unknown[]; tables?: Row; review?: unknown[] };
+
+type ApplicationQuestion = { id: string; label: string; answer: string | null };
+type VerificationAction = "email_checked" | "email_check_failed" | "verification_code_retrieved" | "email_code_entered" | "email_link_opened";
+export type VerificationActivity = { action: VerificationAction; at: number };
+export type ApplicationDetail = Application & {
+  questions: ApplicationQuestion[];
+  fields: ApplicationQuestion[];
+  sentMessage: { body: string; attachments: string[] } | null;
+  verification: VerificationActivity[];
+};
 const CURRENT_PREFIX = "journal_task:";
 const LEGACY_PREFIX = "journal:tasks:";
 const INDEX_PAGE_SIZE = 1000;
@@ -257,7 +267,8 @@ function taskRowFromV2(payload: Row): JournalTask | null {
     if (!Array.isArray(tasks) || tasks.length !== 1) return null;
     const row = parseJson(tasks[0]);
     const effects = Array.isArray(tables?.effects) ? tables.effects : [];
-    return row?.task_id === taskId ? { taskId, row, effects } : null;
+    const review = Array.isArray(body?.applicationReview) ? body.applicationReview : [];
+    return row?.task_id === taskId ? { taskId, row, effects, ...(tables && { tables }), review } : null;
   } catch {
     return null;
   }
@@ -503,18 +514,155 @@ export async function listApplications(supabase: JournalClient, userId: string, 
   return { applications: applications.sort(byRecentActivity), complete: true, hasHistory };
 }
 
-export async function getApplication(supabase: JournalClient, userId: string, taskId: string): Promise<Application | null> {
+function tableRows(table: unknown): Row[] {
+  if (!Array.isArray(table)) return [];
+  return table.flatMap(item => {
+    const row = parseJson(item);
+    return row ? [row] : [];
+  });
+}
+
+function isAuthenticationLabel(label: string) {
+  return /\b(?:password|passcode|passphrase|otp|totp|mfa|pin|security question|recovery answer|one[- ]time code|verification code|security code)\b/i.test(label)
+    || /^(?:enter |confirm |re.?enter )?code[?! .:]*$/i.test(label);
+}
+
+function questionsFor(task: JournalTask): ApplicationQuestion[] {
+  const values = new Map(tableRows(task.tables?.answer_values)
+    .filter(row => typeof row.value === "string")
+    .map(row => [text(row.answer_id), text(row.value)]));
+  const answers = tableRows(task.tables?.answers).flatMap(row => {
+    const answer = parseJson(row.record_json);
+    return answer?.taskId === task.taskId && row.task_id === task.taskId
+      && row.answer_id === answer.answerId && row.question_id === answer.questionId ? [answer] : [];
+  }).sort((a, b) => time(b.createdAt) - time(a.createdAt) || text(b.answerId).localeCompare(text(a.answerId)));
+  const byQuestion = new Map<string, Row>();
+  for (const answer of answers) {
+    const key = `${text(answer.questionId)}:${time(answer.boundRevision)}`;
+    if (!byQuestion.has(key)) byQuestion.set(key, answer);
+  }
+  return tableRows(task.tables?.questions).flatMap(row => {
+    const question = parseJson(row.record_json);
+    if (!question || question.taskId !== task.taskId || row.task_id !== task.taskId || row.question_id !== question.questionId ||
+        question.status === "withdrawn" || !["professional", "contact", "protected"].includes(text(question.sensitivity))) return [];
+    const id = text(question.questionId);
+    const label = text(question.prompt).trim().slice(0, 2000);
+    const answer = byQuestion.get(`${id}:${time(question.askedAtRevision)}`);
+    const value = answer && answer.sensitivity === question.sensitivity ? values.get(text(answer.answerId)) : undefined;
+    return id && label && !isAuthenticationLabel(label) ? [{ id, label, answer: value?.slice(0, 8000) ?? null, at: time(question.createdAt) }] : [];
+  }).sort((a, b) => a.at - b.at || a.id.localeCompare(b.id))
+    .map(({ id, label, answer }) => ({ id, label, answer }));
+}
+
+function previouslyRecordedFields(task: JournalTask, effects: Map<string, Row>) {
+  const ledgerRow = tableRows(task.tables?.task_ledgers).find(row => row.task_id === task.taskId);
+  const ledger = parseJson(ledgerRow?.ledger_json);
+  if (ledger?.kind !== "general-browser.v2") return [];
+  const steps = tableRows(parseJson(ledger.scratch)?.freeSteps);
+  if (!steps.length) return [];
+  const byBinding = new Map([...effects.values()].map(effect => [text(effect.bindingDigest), effect]));
+  const checks = new Map(tableRows(task.tables?.verifications).map(row => [text(row.effect_id), parseJson(row.result_json)]));
+  return steps.flatMap(step => {
+    const binding = text(step.bindingDigest);
+    const effect = binding ? byBinding.get(binding) : undefined;
+    const intent = parseJson(effect?.intent);
+    const label = text(step.control).trim().slice(0, 512);
+    const value = text(step.value);
+    if (!effect || intent?.fieldInput !== true || !label || isAuthenticationLabel(label) ||
+        !["fill", "select"].includes(text(step.action)) || !value || /\[redacted\]|mailcode_/i.test(value)) return [];
+    const check = checks.get(text(effect.effectId));
+    const readback = parseJson(check?.readback);
+    if (check?.effectId !== effect.effectId || check?.status !== "confirmed" || !readback ||
+        !(readback.value === value && readback.valueTruncated === false ||
+          Array.isArray(readback.selected) && readback.selected.length === 1 && readback.selected[0] === value)) return [];
+    const document = text(readback.documentId), control = text(readback.controlId);
+    if (!document || !control) return [];
+    return [{ id: `${document}:${control}`, label, answer: value, at: time(effect.updatedAt) }];
+  });
+}
+
+function applicationDetail(task: JournalTask): ApplicationDetail | null {
+  const application = applicationFromTask(task);
+  if (!application) return null;
+  const effects = new Map<string, Row>();
+  for (const row of tableRows(task.effects)) {
+    const effect = parseJson(row.record_json);
+    if (effect?.taskId === task.taskId && effect.status === "confirmed" && row.effect_id === effect.effectId) {
+      effects.set(text(effect.effectId), effect);
+    }
+  }
+  const fields = new Map(previouslyRecordedFields(task, effects).map(field => [field.id, field]));
+  const verification: VerificationActivity[] = [];
+  let sentMessage: ApplicationDetail["sentMessage"] = null;
+  for (const entry of tableRows(task.review).slice(-300)) {
+    const effect = effects.get(text(entry.effectId));
+    const detail = parseJson(entry.detail);
+    if (!effect || !detail) continue;
+    const intent = parseJson(effect.intent);
+    const at = time(effect.updatedAt) || time(effect.createdAt);
+    if (detail.kind === "field" && intent?.fieldInput === true && typeof detail.value === "string") {
+      const id = `${text(detail.documentId)}:${text(detail.controlId)}`;
+      const label = text(detail.label).slice(0, 512);
+      if (label && !isAuthenticationLabel(label) && text(detail.documentId) && text(detail.controlId) && at >= (fields.get(id)?.at ?? 0)) {
+        fields.set(id, { id, label, answer: detail.value.slice(0, 8000), at });
+      }
+    }
+    if (detail.kind === "verification" &&
+        ((detail.action === "email_code_entered" && intent?.operation === "fill") ||
+          (detail.action === "email_link_opened" && intent?.operation === "navigate"))) {
+      verification.push({ action: detail.action, at });
+    }
+    if (detail.kind === "email" && intent?.operation === "send_email" && effect.reasonCode === "email_application_sent" &&
+        (time(effect.createdAt) || application.updatedAt) === application.email?.sentAt &&
+        text(detail.messageId) && parseJson(effect.evidenceRefs)?.messageId === detail.messageId && typeof detail.body === "string") {
+      const attachments = Array.isArray(detail.attachments)
+        ? detail.attachments.slice(0, 8).flatMap(value => typeof value === "string" ? [value.slice(0, 255)] : [])
+        : [];
+      sentMessage = { body: detail.body.slice(0, 3000), attachments };
+    }
+  }
+  return { ...application, questions: questionsFor(task), fields: [...fields.values()].sort((a, b) => a.at - b.at)
+    .map(({ id, label, answer }) => ({ id, label, answer })), sentMessage, verification };
+}
+
+export async function readVerificationActivity(supabase: JournalClient, userId: string, taskId: string): Promise<VerificationActivity[]> {
+  const prefix = `journal_events:${taskId}:`;
+  const { data, error } = await journalRecords(supabase, userId, "record_id,payload")
+    .gte("record_id", prefix).lt("record_id", `journal_events:${taskId};`).order("record_id").limit(64);
+  if (error) throw error;
+  const activity: VerificationActivity[] = [];
+  for (const record of data ?? []) {
+    const payload = parseJson(record.payload);
+    if (!record.record_id.startsWith(prefix) || payload?.taskId !== taskId || payload.format !== "propel.journal.v2" ||
+        payload.type !== "events" || payload.encoding !== "gzip-base64" || typeof payload.data !== "string") continue;
+    try {
+      const body = parseJson(gunzipSync(Buffer.from(payload.data, "base64"), { maxOutputLength: 8 * 1024 * 1024 }).toString("utf-8"));
+      if (!Array.isArray(body?.events)) continue;
+      for (const row of body.events) {
+        if (!Array.isArray(row) || row[1] !== taskId) continue;
+        const event = parseJson(row[3]);
+        const action = event?.reasonCode;
+        if (event?.taskId === taskId && (action === "email_checked" || action === "email_check_failed" || action === "verification_code_retrieved")) {
+          activity.push({ action, at: time(event.timestamp) });
+        }
+      }
+    } catch { /* A malformed event segment does not hide the rest of the application. */ }
+  }
+  return activity;
+}
+
+export async function getApplication(supabase: JournalClient, userId: string, taskId: string): Promise<ApplicationDetail | null> {
   if (!isApplicationId(taskId)) return null;
   const current = await journalRecords(supabase, userId, "record_id,payload").eq("record_id", CURRENT_PREFIX + taskId).maybeSingle();
   if (current.error) throw current.error;
   const task = current.data && readTask(current.data, true);
-  if (task) return applicationFromTask(task);
+  if (task) return applicationDetail(task);
 
   const legacy = await journalRecords(supabase, userId, "record_id,payload").like("record_id", LEGACY_PREFIX + "%")
     .eq("payload->row->>task_id", taskId).limit(1).maybeSingle();
   if (legacy.error) throw legacy.error;
   const olderTask = legacy.data && readTask(legacy.data, false);
-  return olderTask?.taskId === taskId ? applicationFromTask(olderTask) : null;
+  return olderTask?.taskId === taskId ? applicationDetail(olderTask) : null;
 }
 
 export function formatApplicationDate(value: number) {

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 import { ApplicationBadge, ApplicationDate, ApplicationHeader, ApplicationWorkTime } from "@/components/account/ApplicationViews";
 import { Notice, secondaryButton } from "@/components/account/ui";
-import { getApplication, isApplicationId } from "@/lib/applications";
+import { getApplication, isApplicationId, readVerificationActivity, type ApplicationDetail, type VerificationActivity } from "@/lib/applications";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -11,6 +12,58 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 export const dynamic = "force-dynamic";
+
+const panel = "mt-4 rounded-3xl border border-ink-600 bg-white p-5 sm:p-7";
+const panelHeading = "font-display text-lg font-semibold text-cream";
+const verificationLabels: Record<VerificationActivity["action"], string> = {
+  email_checked: "Checked Gmail for a verification message",
+  email_check_failed: "Couldn’t check Gmail",
+  verification_code_retrieved: "Retrieved a verification code from Gmail",
+  email_code_entered: "Entered the verification code",
+  email_link_opened: "Opened a verification link from Gmail",
+};
+
+function Answers({ items }: { items: ApplicationDetail["questions"] }) {
+  return (
+    <dl className="divide-y divide-ink-600">
+      {items.map(({ id, label, answer }) => (
+        <div key={id} className="py-3">
+          <dt className="break-words text-sm font-medium text-cream">{label}</dt>
+          <dd className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-mist">
+            {answer === null ? "No answer recorded" : answer || "Left blank"}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+async function Verification({ supabase, userId, application }: {
+  supabase: Awaited<ReturnType<typeof createClient>>;
+  userId: string;
+  application: ApplicationDetail;
+}) {
+  const events = await readVerificationActivity(supabase, userId, application.taskId).catch(() => null);
+  const activity = [...(events ?? []), ...application.verification].sort((a, b) => a.at - b.at);
+  const unique = new Map(activity.map(entry => [entry.action, entry]));
+  if (!unique.size && events !== null) return null;
+
+  return (
+    <section aria-labelledby="application-verification" className={panel}>
+      <h2 id="application-verification" className={panelHeading}>Verification</h2>
+      {unique.size ? (
+        <ol className="mt-3 divide-y divide-ink-600">
+          {[...unique.values()].sort((a, b) => a.at - b.at).map(({ action, at }) => (
+            <li key={action} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5 text-sm">
+              <span className="text-cream">{verificationLabels[action]}</span>
+              <span className="text-xs text-mist"><ApplicationDate value={at} /></span>
+            </li>
+          ))}
+        </ol>
+      ) : <p className="mt-2 text-sm text-mist">Verification activity is temporarily unavailable.</p>}
+    </section>
+  );
+}
 
 export default async function ApplicationPage({ params }: { params: Promise<{ taskId: string }> }) {
   const { taskId } = await params;
@@ -66,12 +119,23 @@ export default async function ApplicationPage({ params }: { params: Promise<{ ta
           </section>
 
           {application.email && (
-            <section aria-labelledby="application-email" className="mt-4 rounded-3xl border border-ink-600 bg-white p-5 sm:p-7">
-              <h2 id="application-email" className="font-display text-lg font-semibold text-cream">Application email</h2>
+            <section aria-labelledby="application-email" className={panel}>
+              <h2 id="application-email" className={panelHeading}>Application email</h2>
               <dl className="mt-4 grid gap-4 text-sm">
                 {application.email.to && <div><dt className="text-xs font-semibold text-mist">To</dt><dd className="mt-1 break-all text-cream">{application.email.to}</dd></div>}
                 {application.email.subject && <div><dt className="text-xs font-semibold text-mist">Subject</dt><dd className="mt-1 break-words text-cream">{application.email.subject}</dd></div>}
               </dl>
+              {application.sentMessage && (
+                <div className="mt-4 border-t border-ink-600 pt-4">
+                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-cream">{application.sentMessage.body}</p>
+                  {application.sentMessage.attachments.length > 0 && (
+                    <p className="mt-4 break-words text-sm text-mist">Attachments {application.sentMessage.attachments.join(", ")}</p>
+                  )}
+                </div>
+              )}
+              {!application.sentMessage && application.email.threadId && (
+                <p className="mt-4 text-sm text-mist">Open the original message in Gmail to read the email Propel sent.</p>
+              )}
               {application.email.threadId && (
                 <a href={`https://mail.google.com/mail/#all/${application.email.threadId}`} target="_blank" rel="noopener noreferrer" className={`mt-6 ${secondaryButton}`}>
                   Open in Gmail ↗
@@ -79,6 +143,29 @@ export default async function ApplicationPage({ params }: { params: Promise<{ ta
               )}
             </section>
           )}
+
+          <section aria-labelledby="application-answers" className={panel}>
+            <h2 id="application-answers" className={panelHeading}>Questions and answers</h2>
+            {application.questions.length > 0 && (
+              <div className="mt-3">
+                <h3 className="text-sm font-semibold text-mist">Questions Propel asked you</h3>
+                <Answers items={application.questions} />
+              </div>
+            )}
+            {application.fields.length > 0 && (
+              <div className="mt-3">
+                <h3 className="text-sm font-semibold text-mist">Recorded on the job site</h3>
+                <Answers items={application.fields} />
+              </div>
+            )}
+            {!application.questions.length && !application.fields.length && (
+              <p className="mt-2 text-sm text-mist">No questions or form entries were recorded for this attempt.</p>
+            )}
+          </section>
+
+          <Suspense>
+            <Verification supabase={supabase} userId={user.id} application={application} />
+          </Suspense>
         </>
       )}
     </main>
