@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { ApplicationImpact } from "@/components/account/ApplicationImpact";
+import { ApplicationLink, ApplicationSearch } from "@/components/account/ApplicationNavigation";
 import { ApplicationBadge, ApplicationDate, ApplicationHeader } from "@/components/account/ApplicationViews";
 import { inputClass, Notice, primaryButton, secondaryButton } from "@/components/account/ui";
 import { lastApplicationActivity, listApplications, type Application, type ApplicationGroup } from "@/lib/applications";
@@ -54,7 +56,7 @@ function ApplicationFilters({ filters }: { filters: Filters }) {
 
   return (
     <>
-      <form action="/applications" className="mt-6 flex w-full min-w-0 gap-2" role="search" aria-label="Search applications">
+      <ApplicationSearch buttonClass={secondaryButton}>
         {filters.channel === "email" && <input type="hidden" name="channel" value="email" />}
         {filters.status !== "all" && <input type="hidden" name="status" value={filters.status} />}
         <label htmlFor="application-search" className="sr-only">Search by job or company</label>
@@ -62,22 +64,23 @@ function ApplicationFilters({ filters }: { filters: Filters }) {
           <svg className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-fog" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
           <input key={filters.q} id="application-search" name="q" type="search" defaultValue={filters.q} placeholder="Search by job or company" maxLength={100} className={`${inputClass} bg-white pl-10`} />
         </div>
-        <button type="submit" className={`shrink-0 ${secondaryButton}`}>Search</button>
-      </form>
+      </ApplicationSearch>
 
       <nav aria-label="Filter applications" className="mt-4 flex w-fit max-w-full flex-wrap overflow-hidden rounded-xl border border-ink-600 bg-white text-sm font-semibold">
         {segments.map(({ label, status, channel }) => {
           const active = filters.channel === "email" ? channel === "email" : channel === "all" && status === filters.status;
           return (
-            <Link
+            <ApplicationLink
               key={label}
               href={historyUrl({ ...clean, status, channel })}
-              prefetch={false}
-              aria-current={active ? "true" : undefined}
+              selected={active}
+              scroll={false}
+              label={label}
+              loadingLabel="Loading applications"
               className={`border-r border-ink-600 px-3.5 py-2.5 last:border-r-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-iris-700 sm:px-5 ${active ? "bg-iris-500/15 text-iris-700" : "text-mist hover:bg-ink-700"}`}
             >
               {label}
-            </Link>
+            </ApplicationLink>
           );
         })}
       </nav>
@@ -103,9 +106,9 @@ function Dashboard({ applications, filters, complete }: { applications: Applicat
             <ul className="divide-y divide-ink-600">
               {visible.map((application) => (
                 <li key={application.taskId}>
-                  <Link
+                  <ApplicationLink
                     href={`/applications/${encodeURIComponent(application.taskId)}`}
-                    prefetch={false}
+                    loadingLabel="Opening application details"
                     className={`grid grid-cols-[minmax(0,1fr)_auto_1rem] items-center gap-x-3 gap-y-2 px-4 py-3.5 transition hover:bg-ink-700/50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-iris-700 sm:gap-x-4 sm:px-5 ${rowGrid}`}
                   >
                     <div className="col-span-2 min-w-0 sm:col-span-1">
@@ -119,7 +122,7 @@ function Dashboard({ applications, filters, complete }: { applications: Applicat
                       <span className="sr-only">Last activity </span><ApplicationDate value={lastApplicationActivity(application)} activity />
                     </div>
                     <span aria-hidden="true" className="col-start-3 row-start-1 row-span-2 text-center text-lg text-iris-700 sm:col-start-auto sm:row-span-1 sm:row-start-auto">›</span>
-                  </Link>
+                  </ApplicationLink>
                 </li>
               ))}
             </ul>
@@ -137,8 +140,8 @@ function Dashboard({ applications, filters, complete }: { applications: Applicat
         <nav aria-label="Application pages" className="mt-4 flex flex-wrap items-center justify-between gap-3 px-1 text-sm">
           <span className="text-mist">{start + 1}–{start + visible.length}{complete ? ` of ${applications.length}` : ""}</span>
           <div className="flex gap-3">
-            {page > 1 && <Link href={historyUrl({ ...filters, page: page - 1 })} prefetch={false} className={secondaryButton}>Previous</Link>}
-            {page < pageCount && <Link href={historyUrl({ ...filters, page: page + 1 })} prefetch={false} className={primaryButton}>Next</Link>}
+            {page > 1 && <ApplicationLink href={historyUrl({ ...filters, page: page - 1 })} label="Previous" loadingLabel="Loading previous page" className={secondaryButton}>Previous</ApplicationLink>}
+            {page < pageCount && <ApplicationLink href={historyUrl({ ...filters, page: page + 1 })} label="Next" loadingLabel="Loading next page" className={primaryButton}>Next</ApplicationLink>}
           </div>
         </nav>
       )}
@@ -179,7 +182,12 @@ async function ApplicationHistory({ supabase, userId, filters }: {
         </section>
     );
   }
-  return <Dashboard {...history} filters={filters} />;
+  return (
+    <>
+      {unfiltered && filters.page === 1 && <ApplicationImpact />}
+      <Dashboard {...history} filters={filters} />
+    </>
+  );
 }
 
 export default async function ApplicationsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -193,7 +201,17 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
       <ApplicationHeader email={user.email} />
       <h1 className="mt-10 font-display text-3xl font-bold tracking-tight text-cream sm:text-4xl">Your applications</h1>
       <ApplicationFilters filters={filters} />
-      <Suspense key={historyUrl(filters)} fallback={<p className="mt-5 rounded-2xl border border-ink-600 bg-white p-5 text-sm text-mist" role="status">Loading applications…</p>}>
+      <Suspense key={historyUrl(filters)} fallback={
+        <div className="mt-5 overflow-hidden rounded-2xl border border-ink-600 bg-white" aria-busy="true">
+          <p className="border-b border-ink-600 px-4 py-3 text-sm text-mist sm:px-5" role="status">Loading applications…</p>
+          <div aria-hidden="true" className="divide-y divide-ink-600">
+            {[0, 1, 2].map(row => <div key={row} className="flex h-[3.625rem] items-center justify-between gap-4 px-4 sm:px-5">
+              <span className="h-3 w-2/5 animate-pulse rounded bg-ink-600 motion-reduce:animate-none" />
+              <span className="h-3 w-1/6 animate-pulse rounded bg-ink-600 motion-reduce:animate-none" />
+            </div>)}
+          </div>
+        </div>
+      }>
         <ApplicationHistory supabase={supabase} userId={user.id} filters={filters} />
       </Suspense>
     </main>
