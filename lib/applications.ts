@@ -43,6 +43,7 @@ type JournalTask = { taskId: string; row: Row; effects: unknown[] };
 const CURRENT_PREFIX = "journal_task:";
 const LEGACY_PREFIX = "journal:tasks:";
 const INDEX_PAGE_SIZE = 1000;
+const PROJECTION_INDEX_PAGE_SIZE = 150;
 const PAYLOAD_BATCH_SIZE = 35;
 const PAYLOAD_CONCURRENCY = 6;
 const SUMMARY_CACHE_SIZE = 3000;
@@ -326,10 +327,10 @@ async function projectionIndex(supabase: JournalClient) {
   let afterId = "";
   for (;;) {
     const { data, error } = await supabase.rpc("application_history_index", {
-      p_after: afterId, p_limit: INDEX_PAGE_SIZE, p_version: SUMMARY_VERSION,
+      p_after: afterId, p_limit: PROJECTION_INDEX_PAGE_SIZE, p_version: SUMMARY_VERSION,
     });
     if (error) {
-      if (error.code === "PGRST202" || error.code === "42883") return null;
+      if (error.code === "PGRST202" || error.code === "42883" || error.code === "57014") return null;
       throw error;
     }
     if (!Array.isArray(data)) throw new Error("Invalid application history index response");
@@ -338,7 +339,7 @@ async function projectionIndex(supabase: JournalClient) {
       if (row.record_id.startsWith(CURRENT_PREFIX)) addIndexRow(current, row, true);
       else if (row.record_id.startsWith(LEGACY_PREFIX)) addIndexRow(legacy, row, false);
     }
-    if (rows.length < INDEX_PAGE_SIZE) return { current, legacy };
+    if (rows.length < PROJECTION_INDEX_PAGE_SIZE) return { current, legacy };
     afterId = rows[rows.length - 1].record_id;
   }
 }
