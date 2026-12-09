@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ApplicationBadge, ApplicationDate, ApplicationHeader } from "@/components/account/ApplicationViews";
+import { ApplicationBadge, ApplicationDate, ApplicationHeader, ApplicationWorkTime } from "@/components/account/ApplicationViews";
 import { Notice, secondaryButton } from "@/components/account/ui";
 import { getApplication, isApplicationId } from "@/lib/applications";
 import { createClient } from "@/lib/supabase/server";
@@ -53,6 +53,10 @@ export default async function ApplicationPage({ params }: { params: Promise<{ ta
                   <dd className="mt-1 text-sm font-medium text-cream"><ApplicationDate value={value} /></dd>
                 </div>
               ))}
+              <div>
+                <dt className="text-xs font-semibold text-mist">Propel work time</dt>
+                <dd className="mt-1 text-sm font-medium text-cream"><ApplicationWorkTime value={application.activeTimeMs} /></dd>
+              </div>
             </dl>
             {application.url && (
               <a href={application.url} target="_blank" rel="noopener noreferrer" className={`mt-6 ${secondaryButton}`}>

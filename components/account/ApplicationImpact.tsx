@@ -1,15 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatApplicationTime } from "@/lib/application-time";
 
-type Impact = { days: number; confirmed: number; minutesPerApplication: number; estimatedMinutes: number };
-
-function duration(minutes: number) {
-  const hours = Math.floor(minutes / 60);
-  const remaining = minutes % 60;
-  if (!hours) return `${remaining} min`;
-  return remaining ? `${hours} hr ${remaining} min` : `${hours} hr`;
-}
+type Impact = { days: number; confirmed: number; activeTimeMs: number | null };
 
 export function ApplicationImpact() {
   const [impact, setImpact] = useState<Impact | null>();
@@ -32,22 +26,25 @@ export function ApplicationImpact() {
     };
   }, []);
 
-  if (impact === null) return null;
   return (
     <section className="mt-5 rounded-2xl border border-ink-600 bg-white px-4 py-3.5 sm:px-5" aria-label="Your application impact" aria-busy={impact === undefined}>
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h2 className="text-sm font-semibold text-cream">Your impact</h2>
         {impact && <p className="text-xs text-mist">Last {impact.days} days</p>}
       </div>
-      {!impact ? <p className="mt-2 text-sm text-mist" role="status">Calculating your impact…</p> : (
-        <>
-          <dl className="mt-2 grid grid-cols-2 gap-3">
-            <div><dt className="text-sm text-mist">Estimated time saved</dt><dd className="font-display text-xl font-semibold text-cream">{duration(impact.estimatedMinutes)}</dd></div>
-            <div><dt className="text-sm text-mist">Submitted by Propel</dt><dd className="font-display text-xl font-semibold text-cream">{impact.confirmed.toLocaleString()}</dd></div>
-          </dl>
-          <p className="mt-2 text-xs leading-relaxed text-mist">Estimate uses {impact.minutesPerApplication} minutes of manual work per confirmed submission.</p>
-        </>
-      )}
+      <dl className="mt-2 grid grid-cols-2 gap-3">
+        <div>
+          <dt className="text-sm text-mist" title="Recorded work on applications active in this period">Propel work time</dt>
+          <dd className="font-display text-xl font-semibold tabular-nums text-cream">
+            {impact?.activeTimeMs == null ? "—" : formatApplicationTime(impact.activeTimeMs)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-sm text-mist">Submitted by Propel</dt>
+          <dd className="font-display text-xl font-semibold tabular-nums text-cream">{impact?.confirmed.toLocaleString() ?? "—"}</dd>
+        </div>
+      </dl>
+      {impact === null && <p className="mt-2 text-xs text-mist" role="status">Impact totals are temporarily unavailable.</p>}
     </section>
   );
 }

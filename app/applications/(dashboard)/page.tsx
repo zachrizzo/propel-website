@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ApplicationImpact } from "@/components/account/ApplicationImpact";
 import { ApplicationFilters, ApplicationLink, ApplicationSearch } from "@/components/account/ApplicationNavigation";
-import { ApplicationBadge, ApplicationDate, ApplicationHeader } from "@/components/account/ApplicationViews";
+import { ApplicationBadge, ApplicationDate, ApplicationWorkTime } from "@/components/account/ApplicationViews";
 import { inputClass, Notice, primaryButton, secondaryButton } from "@/components/account/ui";
 import { lastApplicationActivity, listApplications, type Application, type ApplicationGroup } from "@/lib/applications";
 import { site } from "@/lib/site";
-import { createClient } from "@/lib/supabase/server";
+import { dashboardSession } from "./session";
 
 export const metadata: Metadata = {
   title: "Your applications",
@@ -79,7 +78,7 @@ function Dashboard({ applications, filters, complete }: { applications: Applicat
   const page = Math.min(filters.page, pageCount);
   const start = (page - 1) * PAGE_SIZE;
   const visible = applications.slice(start, start + PAGE_SIZE);
-  const rowGrid = "sm:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(6.5rem,.65fr)_1rem]";
+  const rowGrid = "sm:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(4.5rem,.65fr)_minmax(6.5rem,.8fr)_1rem]";
 
   return (
     <>
@@ -87,7 +86,7 @@ function Dashboard({ applications, filters, complete }: { applications: Applicat
         {visible.length ? (
           <>
             <div aria-hidden="true" className={`hidden gap-x-4 border-b border-ink-600 bg-ink-700/70 px-5 py-3 text-sm font-semibold text-mist sm:grid ${rowGrid}`}>
-              <span>Application</span><span>Status</span><span>Last activity ↓</span>
+              <span>Application</span><span>Status</span><span>Propel time</span><span>Last activity ↓</span>
             </div>
             <ul className="divide-y divide-ink-600">
               {visible.map((application) => (
@@ -104,8 +103,13 @@ function Dashboard({ applications, filters, complete }: { applications: Applicat
                     <div className="col-start-1 row-start-2 min-w-0 sm:col-start-auto sm:row-start-auto">
                       <ApplicationBadge application={application} />
                     </div>
-                    <div className="col-start-2 row-start-2 text-sm text-mist sm:col-start-auto sm:row-start-auto">
-                      <span className="sr-only">Last activity </span><ApplicationDate value={lastApplicationActivity(application)} activity />
+                    <div className="col-start-2 row-start-2 space-y-0.5 text-right text-sm text-mist sm:contents sm:space-y-0 sm:text-left">
+                      <div className="text-sm text-mist">
+                        <span className="sm:sr-only">Propel time </span><ApplicationWorkTime value={application.activeTimeMs} />
+                      </div>
+                      <div className="text-sm text-mist">
+                        <span className="sr-only">Last activity </span><ApplicationDate value={lastApplicationActivity(application)} activity />
+                      </div>
                     </div>
                     <span aria-hidden="true" className="col-start-3 row-start-1 row-span-2 text-center text-lg text-iris-700 sm:col-start-auto sm:row-span-1 sm:row-start-auto">›</span>
                   </ApplicationLink>
@@ -136,7 +140,7 @@ function Dashboard({ applications, filters, complete }: { applications: Applicat
 }
 
 async function ApplicationHistory({ supabase, userId, filters }: {
-  supabase: Awaited<ReturnType<typeof createClient>>;
+  supabase: Awaited<ReturnType<typeof dashboardSession>>["supabase"];
   userId: string;
   filters: Filters;
 }) {
@@ -168,24 +172,16 @@ async function ApplicationHistory({ supabase, userId, filters }: {
         </section>
     );
   }
-  return (
-    <>
-      {unfiltered && filters.page === 1 && <ApplicationImpact />}
-      <Dashboard {...history} filters={filters} />
-    </>
-  );
+  return <Dashboard {...history} filters={filters} />;
 }
 
 export default async function ApplicationsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const filters = getFilters(await searchParams);
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { supabase, user } = await dashboardSession();
   if (!user) redirect(`/login?${new URLSearchParams({ next: historyUrl(filters) })}`);
 
   return (
-    <main className="applications-dashboard relative mx-auto max-w-5xl px-4 pb-16 pt-7 sm:px-6">
-      <ApplicationHeader email={user.email} />
-      <h1 className="mt-10 font-display text-3xl font-bold tracking-tight text-cream sm:text-4xl">Your applications</h1>
+    <>
       <ApplicationControls filters={filters} />
       <Suspense key={historyUrl(filters)} fallback={
         <div className="mt-5 overflow-hidden rounded-2xl border border-ink-600 bg-white" aria-busy="true">
@@ -200,6 +196,6 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
       }>
         <ApplicationHistory supabase={supabase} userId={user.id} filters={filters} />
       </Suspense>
-    </main>
+    </>
   );
 }

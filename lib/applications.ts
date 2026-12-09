@@ -33,6 +33,7 @@ export interface Application {
   createdAt: number;
   updatedAt: number;
   submittedAt: number;
+  activeTimeMs?: number | null;
   summary: string;
   email: { sentAt: number; to: string; subject: string; threadId: string } | null;
 }
@@ -48,7 +49,7 @@ const PAYLOAD_BATCH_SIZE = 35;
 const PAYLOAD_CONCURRENCY = 6;
 const SUMMARY_CACHE_SIZE = 3000;
 const SUMMARY_MAX_BYTES = 8192;
-// Change when the journal-to-application mapping changes.
+// Change for incompatible mapping updates. Older summaries can gain optional fields in place.
 const SUMMARY_VERSION = 1;
 const SUMMARY_WRITE_BATCH = 120;
 
@@ -80,6 +81,10 @@ function parseJson(value: unknown): Row | null {
   } catch {
     return null;
   }
+}
+
+function isRecordedTime(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
 /** The job a task is for, as its goal pins it: the text after "Pinned page: ". */
@@ -223,6 +228,7 @@ function applicationFromTask({ taskId, row, effects }: JournalTask): Application
   const confirmedOnSite = confirmedClick || reason === "application_continued_verified" ||
     (reason === "goal_verified" && hasReceiptCriterion(context));
   const status = statusOf(state, reason, confirmedOnSite, Boolean(email));
+  const activeTimeMs = parseJson(row.totals_json)?.activeTimeMs;
   return {
     taskId,
     role,
@@ -231,6 +237,7 @@ function applicationFromTask({ taskId, row, effects }: JournalTask): Application
     createdAt: time(row.created_at),
     updatedAt,
     submittedAt: status.group === "submitted" ? email?.sentAt || updatedAt : 0,
+    activeTimeMs: isRecordedTime(activeTimeMs) ? activeTimeMs : null,
     ...status,
     email,
   };
@@ -303,6 +310,7 @@ function decodeProjection(value: unknown, taskId: string): Summary | undefined {
       !["role", "company", "status", "url", "summary"].every(key => typeof app[key] === "string") ||
       !["createdAt", "updatedAt", "submittedAt"].every(key => typeof app[key] === "number" && Number.isFinite(app[key])) ||
       !["submitted", "active", "attention", "ended"].some(group => app.group === group)) return undefined;
+  if (app.activeTimeMs !== undefined && app.activeTimeMs !== null && !isRecordedTime(app.activeTimeMs)) return undefined;
   if (app.email !== null) {
     const email = parseJson(app.email);
     if (!email || typeof email.sentAt !== "number" || !["to", "subject", "threadId"].every(key => typeof email[key] === "string"))
@@ -380,7 +388,9 @@ async function readSummaries(supabase: JournalClient, userId: string, refs: Jour
   const missing: JournalRef[] = [];
   const cacheKey = (id: string, hash: string) => `${userId}/${id}/${hash}`;
   for (const ref of refs) {
-    if (ref.summary !== undefined) {
+    // Older summaries still narrow the search. Only selected journals need to be decoded again to add time.
+    const application = ref.summary?.application;
+    if (ref.summary !== undefined && (!application || application.activeTimeMs !== undefined)) {
       result.set(ref.id, ref.summary);
       continue;
     }

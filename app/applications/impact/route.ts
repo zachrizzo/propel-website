@@ -1,8 +1,7 @@
-import { listApplications } from "@/lib/applications";
+import { lastApplicationActivity, listApplications } from "@/lib/applications";
 import { createClient } from "@/lib/supabase/server";
 
 const DAYS = 30;
-const MINUTES_PER_APPLICATION = 10;
 const headers = { "Cache-Control": "private, no-store" };
 
 export async function GET() {
@@ -12,15 +11,24 @@ export async function GET() {
 
   const until = Date.now();
   const since = until - DAYS * 86_400_000;
+  const inPeriod = (value: number) => value >= since && value <= until;
   try {
     const { applications } = await listApplications(supabase, user.id, {
-      group: "submitted",
+      group: "all",
       since,
-      matches: (item) => item.submittedAt >= since && item.submittedAt <= until &&
-        (item.status === "Submitted" || item.status === "Sent by email"),
+      matches: (item) => inPeriod(lastApplicationActivity(item)) || inPeriod(item.submittedAt),
     });
-    const confirmed = applications.length;
-    return Response.json({ days: DAYS, confirmed, minutesPerApplication: MINUTES_PER_APPLICATION, estimatedMinutes: confirmed * MINUTES_PER_APPLICATION }, { headers });
+    let confirmed = 0;
+    let activeTimeMs: number | null = null;
+    for (const application of applications) {
+      if (inPeriod(application.submittedAt) && (application.status === "Submitted" || application.status === "Sent by email")) {
+        confirmed++;
+      }
+      if (inPeriod(lastApplicationActivity(application)) && application.activeTimeMs != null) {
+        activeTimeMs = (activeTimeMs ?? 0) + application.activeTimeMs;
+      }
+    }
+    return Response.json({ days: DAYS, confirmed, activeTimeMs }, { headers });
   } catch {
     return Response.json({ error: "Application impact is unavailable" }, { status: 503, headers });
   }

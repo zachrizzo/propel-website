@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import { SignOut } from "@/components/account/AccountActions";
+import { formatApplicationTime } from "@/lib/application-time";
 import { formatApplicationDate, type Application } from "@/lib/applications";
 import { ActivityDate } from "./ActivityDate";
 
@@ -40,4 +41,10 @@ export function ApplicationDate({ value, activity = false }: { value: number; ac
   const date = formatApplicationDate(value);
   if (!date) return null;
   return activity ? <ActivityDate iso={date.iso} label={date.label} /> : <time dateTime={date.iso}>{date.label}</time>;
+}
+
+export function ApplicationWorkTime({ value }: { value?: number | null }) {
+  return value == null
+    ? <span title="Time not recorded" aria-label="Time not recorded">—</span>
+    : <span className="tabular-nums">{formatApplicationTime(value)}</span>;
 }
