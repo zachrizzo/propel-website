@@ -144,24 +144,29 @@ export default async function ApplicationPage({ params }: { params: Promise<{ ta
             </section>
           )}
 
-          <section aria-labelledby="application-answers" className={panel}>
-            <h2 id="application-answers" className={panelHeading}>Questions and answers</h2>
-            {application.questions.length > 0 && (
-              <div className="mt-3">
-                <h3 className="text-sm font-semibold text-mist">Questions Propel asked you</h3>
-                <Answers items={application.questions} />
-              </div>
-            )}
-            {application.fields.length > 0 && (
-              <div className="mt-3">
-                <h3 className="text-sm font-semibold text-mist">Recorded on the job site</h3>
-                <Answers items={application.fields} />
-              </div>
-            )}
-            {!application.questions.length && !application.fields.length && (
-              <p className="mt-2 text-sm text-mist">No questions or form entries were recorded for this attempt.</p>
-            )}
-          </section>
+          {(!application.email || application.questions.length > 0 || application.fields.length > 0) && (
+            <section aria-labelledby="application-answers" className={panel}>
+              <h2 id="application-answers" className={panelHeading}>Questions and answers</h2>
+              {!application.hasFormSnapshot && !application.email && (
+                <p className="mt-2 text-sm text-mist">
+                  {application.fields.length || application.questions.length ? "Only part of this form was saved to your application history."
+                    : "The form answers for this application weren’t saved to your history."}
+                </p>
+              )}
+              {application.fields.length > 0 && (
+                <div className="mt-3">
+                  <h3 className="text-sm font-semibold text-mist">Form answers on the job site</h3>
+                  <Answers items={application.fields} />
+                </div>
+              )}
+              {application.questions.length > 0 && (
+                <div className="mt-3">
+                  <h3 className="text-sm font-semibold text-mist">Questions Propel asked you</h3>
+                  <Answers items={application.questions} />
+                </div>
+              )}
+            </section>
+          )}
 
           <Suspense>
             <Verification supabase={supabase} userId={user.id} application={application} />

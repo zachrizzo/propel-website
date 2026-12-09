@@ -22,10 +22,15 @@ type SearchParams = Record<string, string | string[] | undefined>;
 const PAGE_SIZE = 25;
 const statuses = { all: "All", attention: "Needs you", active: "In progress", submitted: "Submitted", ended: "Other outcomes" };
 
+function defaultStatus(channel: Filters["channel"]): Filters["status"] {
+  return channel === "email" ? "all" : "submitted";
+}
+
 function getFilters(query: SearchParams): Filters {
+  const channel = query.channel === "email" ? "email" : "all";
   return {
-    status: typeof query.status === "string" && Object.hasOwn(statuses, query.status) ? query.status as Filters["status"] : "all",
-    channel: query.channel === "email" ? "email" : "all",
+    status: typeof query.status === "string" && Object.hasOwn(statuses, query.status) ? query.status as Filters["status"] : defaultStatus(channel),
+    channel,
     q: typeof query.q === "string" ? query.q.trim().slice(0, 100) : "",
     page: typeof query.page === "string" && /^[1-9]\d{0,5}$/.test(query.page) ? Number(query.page) : 1,
   };
@@ -34,7 +39,7 @@ function getFilters(query: SearchParams): Filters {
 function historyUrl({ status, channel, q, page }: Filters): string {
   const query = new URLSearchParams();
   if (channel === "email") query.set("channel", channel);
-  if (status !== "all") query.set("status", status);
+  if (status !== defaultStatus(channel)) query.set("status", status);
   if (q) query.set("q", q);
   if (page > 1) query.set("page", String(page));
   const search = query.toString();
@@ -44,10 +49,10 @@ function historyUrl({ status, channel, q, page }: Filters): string {
 function ApplicationControls({ filters }: { filters: Filters }) {
   const clean = { ...filters, page: 1 };
   const segments: Array<{ label: string; status: Filters["status"]; channel: Filters["channel"] }> = [
-    { label: "All", status: "all", channel: "all" },
-    { label: "Needs you", status: "attention", channel: "all" },
     { label: "Submitted", status: "submitted", channel: "all" },
+    { label: "Needs you", status: "attention", channel: "all" },
     { label: "Email", status: "all", channel: "email" },
+    { label: "All", status: "all", channel: "all" },
   ];
   if (filters.status === "active" || filters.status === "ended") {
     segments.push({ label: statuses[filters.status], status: filters.status, channel: "all" });
@@ -57,7 +62,7 @@ function ApplicationControls({ filters }: { filters: Filters }) {
     <>
       <ApplicationSearch buttonClass={secondaryButton}>
         {filters.channel === "email" && <input type="hidden" name="channel" value="email" />}
-        {filters.status !== "all" && <input type="hidden" name="status" value={filters.status} />}
+        {filters.status !== defaultStatus(filters.channel) && <input type="hidden" name="status" value={filters.status} />}
         <label htmlFor="application-search" className="sr-only">Search by job or company</label>
         <div className="relative min-w-0 flex-1">
           <svg className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-fog" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
@@ -79,6 +84,10 @@ function Dashboard({ applications, filters, complete }: { applications: Applicat
   const start = (page - 1) * PAGE_SIZE;
   const visible = applications.slice(start, start + PAGE_SIZE);
   const rowGrid = "sm:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(4.5rem,.65fr)_minmax(6.5rem,.8fr)_1rem]";
+  const emptyLabel = filters.q ? "No matching applications"
+    : filters.channel === "email" && filters.status === "all" ? "No emailed applications yet"
+    : filters.status === "submitted" ? "No submitted applications yet"
+    : "No matching applications";
 
   return (
     <>
@@ -120,9 +129,9 @@ function Dashboard({ applications, filters, complete }: { applications: Applicat
         ) : (
           <div className="px-5 py-10 text-center">
             <h2 className="font-display text-lg font-semibold text-cream">
-              {filters.channel === "email" && !filters.q && filters.status === "all" ? "No emailed applications yet" : "No matching applications"}
+              {emptyLabel}
             </h2>
-            <Link href="/applications" prefetch={false} className="mt-2 inline-block text-sm font-semibold text-iris-700 underline underline-offset-4">Show all applications</Link>
+            <Link href="/applications?status=all" prefetch={false} className="mt-2 inline-block text-sm font-semibold text-iris-700 underline underline-offset-4">Show all applications</Link>
           </div>
         )}
       </section>

@@ -24,7 +24,7 @@ test("different campaign and account pages cannot inherit TikTok", () => {
 });
 
 test("marketing navigation keeps its hash and carries only fixed attribution values", () => {
-  assert.equal(campaignHref("/#waitlist", root), "/?utm_source=tiktok&utm_medium=social&utm_campaign=bio#waitlist");
+  assert.equal(campaignHref("/#features", root), "/?utm_source=tiktok&utm_medium=social&utm_campaign=bio#features");
   assert.equal(campaignHref("#features", root), "/tiktok?utm_source=tiktok&utm_medium=social&utm_campaign=bio#features");
   assert.equal(campaignHref("/pricing?view=plans", root), "/pricing?view=plans&utm_source=tiktok&utm_medium=social&utm_campaign=bio");
 });

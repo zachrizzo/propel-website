@@ -40,7 +40,7 @@ export interface Application {
 
 type JournalClient = Awaited<ReturnType<typeof createClient>>;
 type Row = Record<string, unknown>;
-type JournalTask = { taskId: string; row: Row; effects: unknown[]; tables?: Row; review?: unknown[] };
+type JournalTask = { taskId: string; row: Row; effects: unknown[]; tables?: Row; review?: unknown[]; formAtReview?: Row | null };
 
 type ApplicationQuestion = { id: string; label: string; answer: string | null };
 type VerificationAction = "email_checked" | "email_check_failed" | "verification_code_retrieved" | "email_code_entered" | "email_link_opened";
@@ -48,6 +48,7 @@ export type VerificationActivity = { action: VerificationAction; at: number };
 export type ApplicationDetail = Application & {
   questions: ApplicationQuestion[];
   fields: ApplicationQuestion[];
+  hasFormSnapshot: boolean;
   sentMessage: { body: string; attachments: string[] } | null;
   verification: VerificationActivity[];
 };
@@ -268,7 +269,8 @@ function taskRowFromV2(payload: Row): JournalTask | null {
     const row = parseJson(tasks[0]);
     const effects = Array.isArray(tables?.effects) ? tables.effects : [];
     const review = Array.isArray(body?.applicationReview) ? body.applicationReview : [];
-    return row?.task_id === taskId ? { taskId, row, effects, ...(tables && { tables }), review } : null;
+    const formAtReview = parseJson(body?.formAtReview);
+    return row?.task_id === taskId ? { taskId, row, effects, ...(tables && { tables }), review, formAtReview } : null;
   } catch {
     return null;
   }
@@ -524,7 +526,7 @@ function tableRows(table: unknown): Row[] {
 
 function isAuthenticationLabel(label: string) {
   return /\b(?:password|passcode|passphrase|otp|totp|mfa|pin|security question|recovery answer|one[- ]time code|verification code|security code)\b/i.test(label)
-    || /^(?:enter |confirm |re.?enter )?code[?! .:]*$/i.test(label);
+    || /\b(?:authentication|login|sign[- ]?in|confirmation|access|recovery)\s+code\b|^(?:enter |confirm |re.?enter )?code[?! .:]*$/i.test(label);
 }
 
 function questionsFor(task: JournalTask): ApplicationQuestion[] {
@@ -555,21 +557,9 @@ function questionsFor(task: JournalTask): ApplicationQuestion[] {
 }
 
 function previouslyRecordedFields(task: JournalTask, effects: Map<string, Row>) {
-  const ledgerRow = tableRows(task.tables?.task_ledgers).find(row => row.task_id === task.taskId);
-  const ledger = parseJson(ledgerRow?.ledger_json);
-  if (ledger?.kind !== "general-browser.v2") return [];
-  const steps = tableRows(parseJson(ledger.scratch)?.freeSteps);
-  if (!steps.length) return [];
-  const byBinding = new Map([...effects.values()].map(effect => [text(effect.bindingDigest), effect]));
   const checks = new Map(tableRows(task.tables?.verifications).map(row => [text(row.effect_id), parseJson(row.result_json)]));
-  return steps.flatMap(step => {
-    const binding = text(step.bindingDigest);
-    const effect = binding ? byBinding.get(binding) : undefined;
-    const intent = parseJson(effect?.intent);
-    const label = text(step.control).trim().slice(0, 512);
-    const value = text(step.value);
-    if (!effect || intent?.fieldInput !== true || !label || isAuthenticationLabel(label) ||
-        !["fill", "select"].includes(text(step.action)) || !value || /\[redacted\]|mailcode_/i.test(value)) return [];
+  const confirmed = (effect: Row, label: string, value: string) => {
+    if (!label || !value || isAuthenticationLabel(label) || /\[redacted\]|mailcode_/i.test(value)) return [];
     const check = checks.get(text(effect.effectId));
     const readback = parseJson(check?.readback);
     if (check?.effectId !== effect.effectId || check?.status !== "confirmed" || !readback ||
@@ -578,7 +568,36 @@ function previouslyRecordedFields(task: JournalTask, effects: Map<string, Row>) 
     const document = text(readback.documentId), control = text(readback.controlId);
     if (!document || !control) return [];
     return [{ id: `${document}:${control}`, label, answer: value, at: time(effect.updatedAt) }];
+  };
+
+  // Earlier builds kept exact predicates and readbacks for some inputs. Only reconstruct
+  // ordinary profile fields from those records, which can also contain site sign-in inputs.
+  const profileLabel = /^(?:(?:legal|preferred) )?(?:first(?:\/given)? name|given name|middle (?:name|initial)|last(?:\/family)? name|family name|surname|full name|e-?mail(?: address)?|(?:mobile |primary )?phone(?: number)?|street address|address line [12]|city|state(?:\/province)?|province|country|(?:zip|postal|zip\/postal) code|linkedin(?: profile| url)?|github(?: profile| url)?|portfolio(?: url)?)[\s:*]*$/i;
+  const fromRecovery = tableRows(task.tables?.compatibility_recovery).flatMap(row => {
+    const effect = effects.get(text(row.effect_id));
+    const recipe = parseJson(row.record_json);
+    const intent = parseJson(effect?.intent);
+    const predicate = parseJson(recipe?.predicate);
+    if (!effect || intent?.fieldInput !== true || !["fill", "select_option"].includes(text(intent.operation)) ||
+        row.task_id !== task.taskId || recipe?.taskId !== task.taskId || recipe.effectId !== effect.effectId ||
+        recipe.bindingDigest !== effect.bindingDigest || predicate?.kind !== "control") return [];
+    const label = text(predicate.name).trim();
+    return profileLabel.test(label) ? confirmed(effect, label, text(predicate.value)) : [];
   });
+
+  const ledgerRow = tableRows(task.tables?.task_ledgers).find(row => row.task_id === task.taskId);
+  const ledger = parseJson(ledgerRow?.ledger_json);
+  if (ledger?.kind !== "general-browser.v2") return fromRecovery;
+  const steps = tableRows(parseJson(ledger.scratch)?.freeSteps);
+  const byBinding = new Map([...effects.values()].map(effect => [text(effect.bindingDigest), effect]));
+  const fromNotes = steps.flatMap(step => {
+    const binding = text(step.bindingDigest);
+    const effect = binding ? byBinding.get(binding) : undefined;
+    const intent = parseJson(effect?.intent);
+    if (!effect || intent?.fieldInput !== true || !["fill", "select"].includes(text(step.action))) return [];
+    return confirmed(effect, text(step.control).trim().slice(0, 512), text(step.value));
+  });
+  return [...fromRecovery, ...fromNotes].sort((a, b) => a.at - b.at);
 }
 
 function applicationDetail(task: JournalTask): ApplicationDetail | null {
@@ -593,20 +612,31 @@ function applicationDetail(task: JournalTask): ApplicationDetail | null {
   }
   const fields = new Map(previouslyRecordedFields(task, effects).map(field => [field.id, field]));
   const verification: VerificationActivity[] = [];
+  let hasFormSnapshot = false;
   let sentMessage: ApplicationDetail["sentMessage"] = null;
+  const recordField = (detail: Row, at: number) => {
+    const document = text(detail.documentId), control = text(detail.controlId);
+    const label = text(detail.label).trim().slice(0, 512);
+    if (!document || !control || !label || isAuthenticationLabel(label) || typeof detail.value !== "string") return false;
+    const id = `${document}:${control}`;
+    if (at >= (fields.get(id)?.at ?? 0)) fields.set(id, { id, label, answer: detail.value.slice(0, 8000), at });
+    return true;
+  };
+  const recordForm = (detail: Row) => {
+    const at = time(detail.at);
+    if (!at || detail.kind !== "form") return;
+    for (const field of tableRows(detail.fields).slice(0, 160)) {
+      if (recordField(field, at)) hasFormSnapshot = true;
+    }
+  };
   for (const entry of tableRows(task.review).slice(-300)) {
     const effect = effects.get(text(entry.effectId));
     const detail = parseJson(entry.detail);
     if (!effect || !detail) continue;
     const intent = parseJson(effect.intent);
     const at = time(effect.updatedAt) || time(effect.createdAt);
-    if (detail.kind === "field" && intent?.fieldInput === true && typeof detail.value === "string") {
-      const id = `${text(detail.documentId)}:${text(detail.controlId)}`;
-      const label = text(detail.label).slice(0, 512);
-      if (label && !isAuthenticationLabel(label) && text(detail.documentId) && text(detail.controlId) && at >= (fields.get(id)?.at ?? 0)) {
-        fields.set(id, { id, label, answer: detail.value.slice(0, 8000), at });
-      }
-    }
+    if (detail.kind === "field" && intent?.fieldInput === true) recordField(detail, at);
+    if (detail.kind === "form" && (intent?.operation === "click" || intent?.operation === "press_key")) recordForm(detail);
     if (detail.kind === "verification" &&
         ((detail.action === "email_code_entered" && intent?.operation === "fill") ||
           (detail.action === "email_link_opened" && intent?.operation === "navigate"))) {
@@ -621,8 +651,9 @@ function applicationDetail(task: JournalTask): ApplicationDetail | null {
       sentMessage = { body: detail.body.slice(0, 3000), attachments };
     }
   }
+  if (task.formAtReview) recordForm(task.formAtReview);
   return { ...application, questions: questionsFor(task), fields: [...fields.values()].sort((a, b) => a.at - b.at)
-    .map(({ id, label, answer }) => ({ id, label, answer })), sentMessage, verification };
+    .map(({ id, label, answer }) => ({ id, label, answer })), hasFormSnapshot, sentMessage, verification };
 }
 
 export async function readVerificationActivity(supabase: JournalClient, userId: string, taskId: string): Promise<VerificationActivity[]> {
