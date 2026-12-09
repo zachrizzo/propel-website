@@ -2,7 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
-import { useTransition, type FormEvent, type ReactNode } from "react";
+import { useOptimistic, useTransition, type FormEvent, type ReactNode } from "react";
 
 function PendingLink({ label }: { label: string }) {
   const { pending } = useLinkStatus();
@@ -23,6 +23,41 @@ export function ApplicationLink({ href, label, loadingLabel, className, selected
       {children}
       <PendingLink label={loadingLabel} />
     </Link>
+  );
+}
+
+export function ApplicationFilters({ tabs, activeHref }: {
+  tabs: { label: string; href: string }[];
+  activeHref: string;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [selectedHref, select] = useOptimistic(activeHref);
+  const loadingTab = pending && selectedHref !== activeHref ? tabs.find(tab => tab.href === selectedHref) : undefined;
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-3">
+      <nav aria-label="Filter applications" aria-busy={Boolean(loadingTab)} data-application-filter-pending={loadingTab ? "" : undefined}
+        className="flex w-fit max-w-full flex-wrap overflow-hidden rounded-xl border border-ink-600 bg-white text-sm font-semibold">
+        {tabs.map(({ label, href }) => {
+          const selected = href === selectedHref;
+          return (
+            <Link key={label} href={href} prefetch={false} scroll={false} aria-current={selected ? "true" : undefined}
+              onNavigate={(event) => {
+                if (href === activeHref && !pending) return;
+                event.preventDefault();
+                startTransition(() => {
+                  select(href);
+                  router.push(href, { scroll: false });
+                });
+              }}
+              className={`border-r border-ink-600 px-3.5 py-2.5 last:border-r-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-iris-700 sm:px-5 ${selected ? "bg-iris-500/15 text-iris-700" : "text-mist hover:bg-ink-700"}`}>
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+      <p role="status" className="text-sm text-mist">{loadingTab ? `Loading ${loadingTab.label.toLowerCase()}…` : ""}</p>
+    </div>
   );
 }
 

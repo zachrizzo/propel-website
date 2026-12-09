@@ -1,4 +1,5 @@
 import { gunzipSync } from "node:zlib";
+import { after } from "next/server";
 import type { createClient } from "@/lib/supabase/server";
 
 /**
@@ -46,12 +47,16 @@ const PAYLOAD_BATCH_SIZE = 35;
 const PAYLOAD_CONCURRENCY = 6;
 const SUMMARY_CACHE_SIZE = 3000;
 const SUMMARY_MAX_BYTES = 8192;
+// Change when the journal-to-application mapping changes.
+const SUMMARY_VERSION = 1;
+const SUMMARY_WRITE_BATCH = 120;
 
-type JournalRef = { id: string; hash: string; activity: number; state?: string };
+type JournalRef = { id: string; hash: string; activity: number; state?: string; summary?: Summary };
 const ATTENTION_STATES = new Set(["waiting_user", "needs_review", "paused", "waiting_browser", "waiting_service"]);
 const ACTIVE_STATES = new Set(["ready", "running", "reconciling"]);
 type Candidate = { current?: JournalRef; legacy?: JournalRef; activity: number };
-type Summary = { application: Application | null } | null;
+type Summary = { taskId: string; application: Application | null } | null;
+type Projection = { record_id: string; content_hash: string; summary: Summary };
 
 // A fresh, owner-scoped index read decides which revisions may be reused.
 const summaries = new Map<string, Summary>();
@@ -279,46 +284,105 @@ function readTask(record: { record_id: string; payload: unknown }, current: bool
 type IndexRow = {
   record_id: string;
   content_hash: string;
+  cached?: boolean;
+  summary?: unknown;
   activity: string | null;
-  state?: string | null;
   created?: string | null;
+  state?: string | null;
   task_id?: string | null;
 };
 
+function decodeProjection(value: unknown, taskId: string): Summary | undefined {
+  if (value === null) return null;
+  const record = parseJson(value);
+  if (record?.taskId !== taskId) return undefined;
+  if (record.application === null) return { taskId, application: null };
+  const app = parseJson(record.application);
+  if (!app || app.taskId !== taskId ||
+      !["role", "company", "status", "url", "summary"].every(key => typeof app[key] === "string") ||
+      !["createdAt", "updatedAt", "submittedAt"].every(key => typeof app[key] === "number" && Number.isFinite(app[key])) ||
+      !["submitted", "active", "attention", "ended"].some(group => app.group === group)) return undefined;
+  if (app.email !== null) {
+    const email = parseJson(app.email);
+    if (!email || typeof email.sentAt !== "number" || !["to", "subject", "threadId"].every(key => typeof email[key] === "string"))
+      return undefined;
+  }
+  return { taskId, application: app as unknown as Application };
+}
+
+function addIndexRow(index: Map<string, JournalRef>, row: IndexRow, current: boolean) {
+  const taskId = current ? row.record_id.slice(CURRENT_PREFIX.length) : row.task_id ?? "";
+  if (!isApplicationId(taskId) || index.has(taskId)) return;
+  const summary = row.cached ? decodeProjection(row.summary, taskId) : undefined;
+  const activity = summary !== undefined
+    ? summary?.application ? lastApplicationActivity(summary.application) : 0
+    : time(row.activity) || (current ? Infinity : time(row.created));
+  index.set(taskId, { id: row.record_id, hash: row.content_hash, activity, state: row.state || undefined, summary });
+}
+
+async function projectionIndex(supabase: JournalClient) {
+  const current = new Map<string, JournalRef>();
+  const legacy = new Map<string, JournalRef>();
+  let afterId = "";
+  for (;;) {
+    const { data, error } = await supabase.rpc("application_history_index", {
+      p_after: afterId, p_limit: INDEX_PAGE_SIZE, p_version: SUMMARY_VERSION,
+    });
+    if (error) {
+      if (error.code === "PGRST202" || error.code === "42883") return null;
+      throw error;
+    }
+    if (!Array.isArray(data)) throw new Error("Invalid application history index response");
+    const rows: IndexRow[] = data;
+    for (const row of rows) {
+      if (row.record_id.startsWith(CURRENT_PREFIX)) addIndexRow(current, row, true);
+      else if (row.record_id.startsWith(LEGACY_PREFIX)) addIndexRow(legacy, row, false);
+    }
+    if (rows.length < INDEX_PAGE_SIZE) return { current, legacy };
+    afterId = rows[rows.length - 1].record_id;
+  }
+}
+
 async function journalIndex(supabase: JournalClient, userId: string, current: boolean) {
   const prefix = current ? CURRENT_PREFIX : LEGACY_PREFIX;
-  // Current journals already carry their task activity outside the compressed body.
-  // Untimestamped journals must be decoded before the date cutoff can be trusted.
   const columns = current
     ? "record_id,content_hash,activity:payload->>updatedAt,state:payload->>state"
     : "record_id,content_hash,activity:payload->row->>updated_at,created:payload->row->>created_at,state:payload->row->>state,task_id:payload->row->>task_id";
   const index = new Map<string, JournalRef>();
-  let after = "";
+  let afterId = "";
   for (;;) {
     const query = journalRecords(supabase, userId, columns, "exact").like("record_id", prefix + "%")
       .order("record_id").limit(INDEX_PAGE_SIZE);
-    const { data, error, count } = await (after ? query.gt("record_id", after) : query)
+    const { data, error, count } = await (afterId ? query.gt("record_id", afterId) : query)
       .overrideTypes<IndexRow[], { merge: false }>();
     if (error) throw error;
-    for (const row of data ?? []) {
-      if (!row.record_id.startsWith(prefix)) continue;
-      const taskId = current ? row.record_id.slice(prefix.length) : row.task_id ?? "";
-      if (!isApplicationId(taskId) || index.has(taskId)) continue;
-      const activity = time(row.activity) || (current ? Infinity : time(row.created));
-      index.set(taskId, { id: row.record_id, hash: row.content_hash, activity, state: row.state || undefined });
-    }
+    for (const row of data ?? []) if (row.record_id.startsWith(prefix)) addIndexRow(index, row, current);
     if (!data?.length || (count === null ? data.length < INDEX_PAGE_SIZE : data.length >= count)) return index;
-    after = data[data.length - 1].record_id;
+    afterId = data[data.length - 1].record_id;
+  }
+}
+
+async function writeProjections(supabase: JournalClient, writes: Map<string, Projection>) {
+  const items = [...writes.values()];
+  for (let start = 0; start < items.length; start += SUMMARY_WRITE_BATCH) {
+    const { error } = await supabase.rpc("store_application_history_projections", {
+      p_rows: items.slice(start, start + SUMMARY_WRITE_BATCH), p_version: SUMMARY_VERSION,
+    });
+    if (error) throw error;
   }
 }
 
 type PayloadRow = { record_id: string; content_hash: string; payload: unknown };
 
-async function readSummaries(supabase: JournalClient, userId: string, refs: JournalRef[]) {
+async function readSummaries(supabase: JournalClient, userId: string, refs: JournalRef[], writes?: Map<string, Projection>) {
   const result = new Map<string, Summary>();
   const missing: JournalRef[] = [];
   const cacheKey = (id: string, hash: string) => `${userId}/${id}/${hash}`;
   for (const ref of refs) {
+    if (ref.summary !== undefined) {
+      result.set(ref.id, ref.summary);
+      continue;
+    }
     const key = cacheKey(ref.id, ref.hash);
     const cached = summaries.get(key);
     if (cached === undefined) {
@@ -328,6 +392,7 @@ async function readSummaries(supabase: JournalClient, userId: string, refs: Jour
     summaries.delete(key);
     summaries.set(key, cached);
     result.set(ref.id, cached);
+    writes?.set(ref.id, { record_id: ref.id, content_hash: ref.hash, summary: cached });
   }
 
   const batches: JournalRef[][] = [];
@@ -341,9 +406,10 @@ async function readSummaries(supabase: JournalClient, userId: string, refs: Jour
       if (error) throw error;
       for (const record of data ?? []) {
         const task = readTask(record, record.record_id.startsWith(CURRENT_PREFIX));
-        const summary = task ? { application: applicationFromTask(task) } : null;
+        const summary = task ? { taskId: task.taskId, application: applicationFromTask(task) } : null;
         result.set(record.record_id, summary);
         if (Buffer.byteLength(JSON.stringify(summary)) <= SUMMARY_MAX_BYTES) {
+          writes?.set(record.record_id, { record_id: record.record_id, content_hash: record.content_hash, summary });
           summaries.set(cacheKey(record.record_id, record.content_hash), summary);
           if (summaries.size > SUMMARY_CACHE_SIZE) summaries.delete(summaries.keys().next().value!);
         }
@@ -369,16 +435,27 @@ export async function listApplications(supabase: JournalClient, userId: string, 
   matches: (application: Application) => boolean;
 }) {
   const { through, since, group, matches } = options;
-  const [current, legacy] = await Promise.all([
+  const projected = await projectionIndex(supabase);
+  const [current, legacy] = projected ? [projected.current, projected.legacy] : await Promise.all([
     journalIndex(supabase, userId, true),
     journalIndex(supabase, userId, false),
   ]);
   const hasHistory = current.size > 0 || legacy.size > 0;
+  const writes = projected ? new Map<string, Projection>() : undefined;
+  if (writes) {
+    after(() => writeProjections(supabase, writes).catch(() => {
+      // The journal remains authoritative when a rebuildable projection could not be written.
+    }));
+  }
   const candidates: Candidate[] = [];
   // Receipts or a terminal reason can move these states into another group, but cannot
   // move a different state into Attention or Active. Always check the journal body.
   const states = group === "attention" ? ATTENTION_STATES : group === "active" ? ACTIVE_STATES : null;
-  const mayMatch = (ref: JournalRef) => (since === undefined || ref.activity >= since) && (!states || !ref.state || states.has(ref.state));
+  const mayMatch = (ref: JournalRef) => {
+    if (since !== undefined && ref.activity < since) return false;
+    if (ref.summary !== undefined) return Boolean(ref.summary?.application && matches(ref.summary.application));
+    return !states || !ref.state || states.has(ref.state);
+  };
   for (const [taskId, ref] of current) {
     const older = legacy.get(taskId);
     if (mayMatch(ref) || (older && mayMatch(older))) {
@@ -397,7 +474,7 @@ export async function listApplications(supabase: JournalClient, userId: string, 
   for (let start = 0; start < candidates.length;) {
     const batch = candidates.slice(start, start + batchSize);
     const refs = batch.flatMap(({ current, legacy }) => [current, legacy].filter((ref) => ref !== undefined));
-    const loaded = await readSummaries(supabase, userId, refs);
+    const loaded = await readSummaries(supabase, userId, refs, writes);
     for (const { current, legacy } of batch) {
       const summary = (current && loaded.get(current.id)) ?? (legacy && loaded.get(legacy.id));
       if (summary?.application && matches(summary.application)) applications.push(summary.application);

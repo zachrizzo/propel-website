@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ApplicationImpact } from "@/components/account/ApplicationImpact";
-import { ApplicationLink, ApplicationSearch } from "@/components/account/ApplicationNavigation";
+import { ApplicationFilters, ApplicationLink, ApplicationSearch } from "@/components/account/ApplicationNavigation";
 import { ApplicationBadge, ApplicationDate, ApplicationHeader } from "@/components/account/ApplicationViews";
 import { inputClass, Notice, primaryButton, secondaryButton } from "@/components/account/ui";
 import { lastApplicationActivity, listApplications, type Application, type ApplicationGroup } from "@/lib/applications";
@@ -42,7 +42,7 @@ function historyUrl({ status, channel, q, page }: Filters): string {
   return search ? `/applications?${search}` : "/applications";
 }
 
-function ApplicationFilters({ filters }: { filters: Filters }) {
+function ApplicationControls({ filters }: { filters: Filters }) {
   const clean = { ...filters, page: 1 };
   const segments: Array<{ label: string; status: Filters["status"]; channel: Filters["channel"] }> = [
     { label: "All", status: "all", channel: "all" },
@@ -66,24 +66,10 @@ function ApplicationFilters({ filters }: { filters: Filters }) {
         </div>
       </ApplicationSearch>
 
-      <nav aria-label="Filter applications" className="mt-4 flex w-fit max-w-full flex-wrap overflow-hidden rounded-xl border border-ink-600 bg-white text-sm font-semibold">
-        {segments.map(({ label, status, channel }) => {
-          const active = filters.channel === "email" ? channel === "email" : channel === "all" && status === filters.status;
-          return (
-            <ApplicationLink
-              key={label}
-              href={historyUrl({ ...clean, status, channel })}
-              selected={active}
-              scroll={false}
-              label={label}
-              loadingLabel="Loading applications"
-              className={`border-r border-ink-600 px-3.5 py-2.5 last:border-r-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-iris-700 sm:px-5 ${active ? "bg-iris-500/15 text-iris-700" : "text-mist hover:bg-ink-700"}`}
-            >
-              {label}
-            </ApplicationLink>
-          );
-        })}
-      </nav>
+      <ApplicationFilters
+        tabs={segments.map(({ label, status, channel }) => ({ label, href: historyUrl({ ...clean, status, channel }) }))}
+        activeHref={historyUrl({ ...clean, status: filters.channel === "email" ? "all" : filters.status })}
+      />
     </>
   );
 }
@@ -97,7 +83,7 @@ function Dashboard({ applications, filters, complete }: { applications: Applicat
 
   return (
     <>
-      <section aria-label="Application history" className="mt-5 overflow-hidden rounded-2xl border border-ink-600 bg-white">
+      <section aria-label="Application history" data-applications-view={historyUrl(filters)} className="mt-5 overflow-hidden rounded-2xl border border-ink-600 bg-white">
         {visible.length ? (
           <>
             <div aria-hidden="true" className={`hidden gap-x-4 border-b border-ink-600 bg-ink-700/70 px-5 py-3 text-sm font-semibold text-mist sm:grid ${rowGrid}`}>
@@ -197,10 +183,10 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
   if (!user) redirect(`/login?${new URLSearchParams({ next: historyUrl(filters) })}`);
 
   return (
-    <main className="relative mx-auto max-w-5xl px-4 pb-16 pt-7 sm:px-6">
+    <main className="applications-dashboard relative mx-auto max-w-5xl px-4 pb-16 pt-7 sm:px-6">
       <ApplicationHeader email={user.email} />
       <h1 className="mt-10 font-display text-3xl font-bold tracking-tight text-cream sm:text-4xl">Your applications</h1>
-      <ApplicationFilters filters={filters} />
+      <ApplicationControls filters={filters} />
       <Suspense key={historyUrl(filters)} fallback={
         <div className="mt-5 overflow-hidden rounded-2xl border border-ink-600 bg-white" aria-busy="true">
           <p className="border-b border-ink-600 px-4 py-3 text-sm text-mist sm:px-5" role="status">Loading applications…</p>

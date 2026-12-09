@@ -212,3 +212,8 @@ body {
     opacity: 1;
   }
 }
+
+/* During a filter transition the previous results are still visible in React. */
+.applications-dashboard:has([data-application-filter-pending]) [data-applications-view] {
+  opacity: 0.55;
+}
