@@ -9,12 +9,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function PasswordPage() {
+export default async function PasswordPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
+  const fromExtension = (await searchParams).from === "extension";
   const { data } = await (await createClient()).auth.getUser();
-  if (!data.user) redirect("/login?next=/account/password");
+  if (!data.user) redirect(fromExtension ? "/login?mode=reset&from=extension" : "/login?next=/account/password");
   return (
     <AuthCard title="Choose a new password" subtitle={`For ${data.user.email ?? "your account"}.`}>
-      <PasswordForm />
+      <PasswordForm fromExtension={fromExtension} />
     </AuthCard>
   );
 }

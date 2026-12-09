@@ -1,3 +1,5 @@
+import { extensionAuthReturnCsp } from "./lib/extension-auth-return.mjs";
+
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://jhezakjoyxzfcamwqmqz.supabase.co";
 const dev = process.env.NODE_ENV !== "production";
 
@@ -43,7 +45,10 @@ const nextConfig = {
       { source: "/billing/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       // OAuth codes can appear in this callback URL; do not forward it as a referrer.
       { source: "/auth/callback", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
-      { source: "/auth/extension-callback", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
+      { source: "/auth/extension-callback", headers: [
+        { key: "Referrer-Policy", value: "no-referrer" },
+        { key: "Content-Security-Policy", value: extensionAuthReturnCsp },
+      ] },
     ];
   },
 };

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import LoginForm from "@/components/account/LoginForm";
-import { AuthCard } from "@/components/account/ui";
 import { safeNext } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
@@ -12,14 +11,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string; mode?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string; mode?: string; from?: string }> }) {
   const query = await searchParams;
   const next = safeNext(query.next);
   const { data } = await (await createClient()).auth.getUser();
-  if (data.user) redirect(next);
+  const fromExtension = query.from === "extension";
+  const mode = query.mode === "signup" || query.mode === "reset" ? query.mode : "signin";
+  if (data.user && mode !== "reset") redirect(next);
   return (
-    <AuthCard title="Sign in to Propel" subtitle="Manage your plan and connect the Propel extension.">
-      <LoginForm next={next} initialMode={query.mode === "signup" ? "signup" : "signin"} callbackError={query.error ?? null} />
-    </AuthCard>
+    <LoginForm next={next} initialMode={mode} callbackError={query.error ?? null} fromExtension={fromExtension} />
   );
 }

@@ -8,7 +8,7 @@ test("keeps paths on this site", () => {
 });
 
 test("refuses destinations a browser resolves to another origin", () => {
-  for (const value of ["//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example", "/\r/evil.example", "/\\\t/evil.example", "https://evil.example", "evil.example", "", null, undefined]) {
+  for (const value of ["//evil.example", "/.//evil.example", "/account/..//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example", "/\r/evil.example", "/\\\t/evil.example", "https://evil.example", "evil.example", "", null, undefined]) {
     assert.equal(safeNext(value), "/account", JSON.stringify(value));
   }
 });

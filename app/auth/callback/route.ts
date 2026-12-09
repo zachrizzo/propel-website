@@ -40,7 +40,10 @@ export async function GET(request: NextRequest) {
   let googleNext: string | null = null;
   try { googleNext = decodeURIComponent(request.cookies.get(GOOGLE_NEXT_COOKIE)?.value ?? ""); }
   catch { /* A malformed cookie has no authority over the redirect. */ }
-  const next = safeNext(url.searchParams.get("next") ?? googleNext);
+  const explicitNext = url.searchParams.get("next");
+  const next = safeNext(explicitNext ?? googleNext);
+  const flow = url.searchParams.get("flow");
+  const recovering = flow === "reset" || (explicitNext && new URL(next, origin).pathname === "/account/password");
   const code = url.searchParams.get("code");
   const tokenHash = url.searchParams.get("token_hash");
   const type = url.searchParams.get("type") as EmailOtpType | null;
@@ -52,8 +55,13 @@ export async function GET(request: NextRequest) {
       : { error: new Error(url.searchParams.get("error_description") ?? "missing_code") };
   if (error) {
     const retry = new URL("/login", origin);
-    retry.searchParams.set("error", "callback");
-    retry.searchParams.set("next", next);
+    retry.searchParams.set("error", recovering ? "reset" : flow === "signup" ? "confirmation" : "callback");
+    if (recovering) {
+      retry.searchParams.set("mode", "reset");
+      if (new URL(next, origin).searchParams.get("from") === "extension") retry.searchParams.set("from", "extension");
+    } else retry.searchParams.set("next", next);
+    // Clear any fragment supplied by an implicit-flow redirect before displaying a retry.
+    retry.hash = "#";
     const response = NextResponse.redirect(retry);
     response.cookies.set(GOOGLE_NEXT_COOKIE, "", { path: "/auth/callback", maxAge: 0,
       sameSite: "lax", secure: origin.startsWith("https://") });

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { Notice, inputClass, primaryButton } from "./ui";
 
-export default function PasswordForm() {
+export default function PasswordForm({ fromExtension }: { fromExtension: boolean }) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
@@ -18,13 +18,14 @@ export default function PasswordForm() {
     }
     setBusy(true);
     setError(null);
-    const { error } = await createClient().auth.updateUser({ password });
-    if (error) {
-      setError(error.message);
+    try {
+      const { error } = await createClient().auth.updateUser({ password });
+      if (error) throw error;
+      window.location.assign(fromExtension ? "/account?password=updated&from=extension" : "/account?password=updated");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Couldn’t save your password. Try again.");
       setBusy(false);
-      return;
     }
-    window.location.assign("/account?password=updated");
   }
 
   return (

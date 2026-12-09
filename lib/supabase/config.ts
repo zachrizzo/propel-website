@@ -12,7 +12,8 @@ export function safeNext(value: string | null | undefined, fallback = "/account"
   const origin = "https://propeljobagent.invalid";
   try {
     const url = new URL(value, origin);
-    return url.origin === origin ? url.pathname + url.search + url.hash : fallback;
+    // A normalized pathname must also be safe when used in a second redirect.
+    return url.origin === origin && !url.pathname.startsWith("//") ? url.pathname + url.search + url.hash : fallback;
   } catch {
     return fallback;
   }
