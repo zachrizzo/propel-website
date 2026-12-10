@@ -17,7 +17,7 @@ export function displayQuestion(value: string): string {
   const spaced = value.toLowerCase().split("_").map(word => acronyms[word] ?? word).join(" ");
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
-export const clean = (s: string) => s.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "�").replaceAll("\u0000", "").trim();
+export { clean } from "./saved-answer-text.mjs";
 export const isCredentialQuestion = (s: string) =>
   /\b(?:password|passcode|security (?:question|answer|code)|recovery (?:key|code|answer)|(?:one[ -]time|verification|authentication|2fa|mfa|otp) (?:code|password|token)|social security (?:number|no)|ssn|api key)\b/i.test(questionKey(s));
 function safeUrl(s: string) {

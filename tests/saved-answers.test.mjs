@@ -2,6 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { addRecord, clean, controlRecord, digest, displayQuestion, isCredentialQuestion, newestAnswers, readAnswers } from "../lib/saved-answers.ts";
 
+import { comparableAnswer } from "../lib/saved-answer-text.mjs";
+
+test("compare saved answer text as the editor and form submission see it", () => {
+  assert.equal(comparableAnswer("  first\r\nsecond\r\n "), comparableAnswer("first\nsecond"));
+  assert.notEqual(comparableAnswer("first\nsecond"), comparableAnswer("first second"));
+  assert.equal(comparableAnswer("  "), "");
+});
+
 const row = (write, revision = 1) => ({ record_id: write.id, kind: write.kind, deleted: write.deleted, payload: write.payload, revision });
 
 test("new portal answers use the extension's existing saved-information record and receipt format", () => {

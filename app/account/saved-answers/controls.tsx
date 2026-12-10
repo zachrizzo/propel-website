@@ -2,6 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { comparableAnswer } from "@/lib/saved-answer-text.mjs";
+import { changeAnswer } from "./actions";
 
 export const folded = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -31,8 +33,42 @@ export function StopUsing({ className }: { className: string }) {
     onClick={event => { event.preventDefault(); setConfirm(true); }}>Stop using</button>;
 }
 
-export function SaveAnswer({ className, children, existing = false }: { className: string; children: ReactNode; existing?: boolean }) {
+export function AnswerEditor({ id, sourceRevision, controlRevision, savedValue, savedScopeLabel, canApplyToAll, canLimitToJob, conflict }: {
+  id: string; sourceRevision: number; controlRevision: number; savedValue: string; savedScopeLabel: string;
+  canApplyToAll: boolean; canLimitToJob: boolean; conflict: boolean;
+}) {
+  const [value, setValue] = useState(savedValue.replace(/\r\n?/g, "\n"));
+  const [reuse, setReuse] = useState("keep");
+  const edited = comparableAnswer(value) !== comparableAnswer(savedValue) || reuse !== "keep";
+  const field = "w-full rounded-lg border border-ink-600 bg-white px-3 py-2 text-sm text-cream";
+  const primary = "rounded-lg bg-iris-700 px-4 py-2 text-sm font-semibold text-white hover:bg-iris-800 disabled:cursor-not-allowed disabled:opacity-50";
+  const secondary = "rounded-lg border border-ink-600 px-4 py-2 text-sm font-semibold text-iris-700 hover:bg-ink-700";
+  return <form action={changeAnswer} className="mt-3 grid gap-3">
+    <input type="hidden" name="id" value={id} />
+    <input type="hidden" name="sourceRevision" value={sourceRevision} />
+    <input type="hidden" name="controlRevision" value={controlRevision} />
+    <label className="grid gap-1 text-sm text-mist">Answer
+      <textarea className={field} name="value" maxLength={8000} rows={3} value={value} onChange={event => setValue(event.target.value)} required />
+    </label>
+    <label className="grid gap-1 text-sm text-mist">Use it for
+      <select className={field} name="reuse" value={reuse} onChange={event => setReuse(event.target.value)}>
+        <option value="keep">Keep current: {savedScopeLabel}</option>
+        {canApplyToAll && <option value="account">All applications</option>}
+        {canLimitToJob && <option value="resource">Only the job it came from</option>}
+      </select>
+    </label>
+    <div className="flex flex-wrap gap-2">
+      <SaveAnswer className={primary} intent="save" disabled={!edited || !comparableAnswer(value)}>Save changes</SaveAnswer>
+      {conflict && !edited && <SaveAnswer className={secondary} intent="resolve">Keep this answer</SaveAnswer>}
+      <StopUsing className={secondary} />
+    </div>
+  </form>;
+}
+
+export function SaveAnswer({ className, children, intent, disabled }: {
+  className: string; children: ReactNode; intent?: "save" | "resolve"; disabled?: boolean;
+}) {
   const { pending } = useFormStatus();
-  return <button className={className} type="submit" disabled={pending}
-    {...(existing ? { name: "intent", value: "save" } : {})}>{pending ? "Saving…" : children}</button>;
+  return <button className={className} type="submit" disabled={pending || disabled}
+    {...(intent ? { name: "intent", value: intent } : {})}>{pending ? "Saving…" : children}</button>;
 }
