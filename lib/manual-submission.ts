@@ -22,11 +22,12 @@ export function recordedManualSubmission(payloads: unknown[], taskId: string, st
       if (!Array.isArray(events)) continue;
       for (const row of events) {
         if (!Array.isArray(row) || row[1] !== taskId || !Number.isSafeInteger(row[0]) ||
-            typeof row[4] !== "number" || row[4] < startedAt || row[4] > completedAt) continue;
+            typeof row[4] !== "number" || row[4] < startedAt || row[4] > completedAt + 250) continue;
         const event = object(row[3]), ref = object(event?.refs);
         if (event?.taskId !== taskId || event.status !== "ok") continue;
+        // The terminal event may be stamped just after the task row is updated.
         if (row[2] === "S12_checkpoint" && event.reasonCode === "free_agent_completed" && ref?.toState === "completed") terminalSeen = true;
-        if (row[2] !== "S01_control_request" || ref?.command !== "resume" ||
+        if (row[4] > completedAt || row[2] !== "S01_control_request" || ref?.command !== "resume" ||
             !["panel_submitted_by_person", "panel_confirmed_not_sent"].includes(String(event.reasonCode)) ||
             (latest && latest.seq >= row[0])) continue;
         const submitted = event.reasonCode === "panel_submitted_by_person" && ref.fromState === "needs_review" &&

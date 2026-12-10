@@ -663,7 +663,7 @@ function applicationDetail(task: JournalTask): ApplicationDetail | null {
 export async function readVerificationActivity(supabase: JournalClient, userId: string, taskId: string): Promise<VerificationActivity[]> {
   const prefix = `journal_events:${taskId}:`;
   const { data, error } = await journalRecords(supabase, userId, "record_id,payload")
-    .gte("record_id", prefix).lt("record_id", `journal_events:${taskId};`).order("record_id").limit(64);
+    .eq("payload->>taskId", taskId).eq("payload->>type", "events").order("record_id").limit(64);
   if (error) throw error;
   const activity: VerificationActivity[] = [];
   for (const record of data ?? []) {
@@ -695,7 +695,7 @@ async function recoverManualSubmission<T extends Application>(supabase: JournalC
       !application.updatedAt || !hasReceiptCriterion(parseJson(task.row.context_json) ?? {})) return { application, cacheable: true };
   const prefix = `journal_events:${task.taskId}:`;
   const { data, error } = await journalRecords(supabase, userId, "record_id,payload")
-    .gte("record_id", prefix).lt("record_id", `journal_events:${task.taskId};`)
+    .eq("payload->>taskId", task.taskId).eq("payload->>type", "events")
     .order("updated_at", { ascending: false }).order("record_id", { ascending: false }).limit(6);
   if (error) return { application, cacheable: false };
   const { submittedAt, terminalSeen } = recordedManualSubmission(

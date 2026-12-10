@@ -28,3 +28,9 @@ test("confirmation of not sending takes precedence over an earlier click", () =>
   assert.deepEqual(recordedManualSubmission([snapshot([control(4), notSent, terminal])], taskId, start, complete),
     { submittedAt: null, terminalSeen: true });
 });
+
+test("the completion event can be written a moment after the task updates", () => {
+  const terminalAfterRow = event(10, "S12_checkpoint", "free_agent_completed", { toState: "completed" }, { at: complete + 1 });
+  assert.deepEqual(recordedManualSubmission([snapshot([control(4), terminalAfterRow])], taskId, start, complete),
+    { submittedAt: 2000, terminalSeen: true });
+});
