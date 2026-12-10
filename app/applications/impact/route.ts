@@ -19,16 +19,18 @@ export async function GET() {
       matches: (item) => inPeriod(lastApplicationActivity(item)) || inPeriod(item.submittedAt),
     });
     let confirmed = 0;
+    let submittedByYou = 0;
     let activeTimeMs: number | null = null;
     for (const application of applications) {
-      if (inPeriod(application.submittedAt) && (application.status === "Submitted" || application.status === "Sent by email")) {
-        confirmed++;
+      if (application.group === "submitted" && inPeriod(application.submittedAt)) {
+        if (application.status === "Submitted by you") submittedByYou++;
+        else if (application.status === "Submitted" || application.status === "Sent by email") confirmed++;
       }
       if (inPeriod(lastApplicationActivity(application)) && application.activeTimeMs != null) {
         activeTimeMs = (activeTimeMs ?? 0) + application.activeTimeMs;
       }
     }
-    return Response.json({ days: DAYS, confirmed, activeTimeMs }, { headers });
+    return Response.json({ days: DAYS, confirmed, submittedByYou, activeTimeMs }, { headers });
   } catch {
     return Response.json({ error: "Application impact is unavailable" }, { status: 503, headers });
   }
