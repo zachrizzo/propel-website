@@ -64,7 +64,7 @@ export default function Privacy() {
         <p>If you use the earlier Mac app and Propel Bridge, this section describes that legacy setup. The standalone Chrome extension stores account data as described above and below.</p>
         <p>The legacy Propel app keeps its files in a private folder on your Mac. That includes:</p>
         <List>
-          <li>the résumé files you add;</li>
+          <li>the resume files you add;</li>
           <li>
             your application history, including the answers Propel filled in and up to eight screenshots of each
             application;
@@ -90,7 +90,7 @@ export default function Privacy() {
         <List>
           <li><Strong>Account:</Strong> your email address, plus your name and photo if you sign in with Google.</li>
           <li><Strong>Profile:</Strong> contact details (name, email, phone, address), work authorization, sponsorship, availability, salary expectations, links, and the roles and locations you want.</li>
-          <li><Strong>Documents:</Strong> original files you add, including résumés, are stored in private Supabase Storage. Extracted text, source locations, file versions, and document references are stored with your account records.</li>
+          <li><Strong>Documents:</Strong> original files you add, including resumes, are stored in private Supabase Storage. Extracted text, source locations, file versions, and document references are stored with your account records.</li>
           <li><Strong>Saved information:</Strong> your original answers, separately derived facts, corrections, conflicts, source references, reuse preferences, and a search index used to find relevant information. If you provide health, disability, accommodation, demographic, or other sensitive answers for an application, those answers may be included in this account data.</li>
           <li><Strong>Tasks and application history:</Strong> job/page details, status and outcome, pending questions, your task-specific answers and drafts, decisions, browser action receipts, and verification results.</li>
           <li><Strong>Model transcripts:</Strong> readable inputs sent to models and their returned outputs, kept with the task history. These can include page text, saved-answer values, and document excerpts. Credential fields, raw screenshot image bytes, and embedding vectors are omitted from the readable transcript.</li>

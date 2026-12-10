@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 const MEDIA = "/media/propel-demo/";
 const narration = [
   "Meet Propel, a Chrome extension that helps with the repetitive parts of job applications.",
-  "Add your résumé and choose your submission settings. Then open a role you want, and select Apply here.",
-  "Propel fills supported fields from your saved information, and attaches your résumé.",
+  "Add your resume and choose your submission settings. Then open a role you want, and select Apply here.",
+  "Propel fills supported fields from your saved information, and attaches your resume.",
   "If a question needs you, it pauses. Answer in the side panel, then continue.",
   "With automatic submission switched off before you start, Propel stops before submit. Review the form, and send it yourself.",
   "Your applications stay together in Propel. Some pages and sign-in checks still need you. You stay in control.",
@@ -23,7 +23,7 @@ export default function DemoSection() {
         <div className="mx-auto max-w-2xl text-center">
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-iris-300">See how it works</p>
           <h2 id="walkthrough-heading" className="mt-3 font-display text-3xl font-bold tracking-tight text-cream sm:text-4xl">A short tour of Propel</h2>
-          <p className="mt-4 text-[16px] leading-relaxed text-mist">Follow a sample application, from adding a résumé to reviewing the filled form.</p>
+          <p className="mt-4 text-[16px] leading-relaxed text-mist">Follow a sample application, from adding a resume to reviewing the filled form.</p>
         </div>
         <div className="mt-8 rounded-3xl border border-iris-400/20 bg-ink-800/70 p-2 shadow-2xl shadow-slate-900/10 sm:p-3">
           <video

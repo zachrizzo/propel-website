@@ -331,7 +331,7 @@ function LiveFlow() {
           dispatch(logged("Filled contact details"));
           await next(2);
 
-          /* 3 ── step 2, résumé */
+          /* 3 ── step 2, resume */
           if (!reuse) {
             await moveTo("resume");
             await click();
@@ -668,7 +668,7 @@ function Choice({ options, value, accent, choiceRef }: { options: string[]; valu
 }
 
 function ApplyScreen({ state, board, job, register }: { state: State; board: Board; job: Job; register: Register }) {
-  const stepTitle = state.step === 1 ? "Contact info" : state.step === 2 ? "Résumé" : "Additional questions";
+  const stepTitle = state.step === 1 ? "Contact info" : state.step === 2 ? "Resume" : "Additional questions";
   return (
     <div className="flex h-full flex-col bg-white">
       <div className="border-b border-black/10 px-3.5 py-2.5">
@@ -706,7 +706,7 @@ function ApplyScreen({ state, board, job, register }: { state: State; board: Boa
 
         {state.step === 2 && (
           <div ref={register("resume")} className="flex flex-col gap-2">
-            <div className="font-sans text-[9px] font-medium uppercase tracking-wide text-slate-400">Résumé</div>
+            <div className="font-sans text-[9px] font-medium uppercase tracking-wide text-slate-400">Resume</div>
             <div
               className="flex items-center gap-2 rounded-lg border px-2.5 py-3 transition-all duration-300"
               style={{
@@ -719,7 +719,7 @@ function ApplyScreen({ state, board, job, register }: { state: State; board: Boa
                 <path d="M14 3v4a1 1 0 0 0 1 1h4" stroke="currentColor" strokeWidth="1.7" />
                 <path d="M5 21V5a2 2 0 0 1 2-2h7l5 5v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z" stroke="currentColor" strokeWidth="1.7" />
               </svg>
-              <span className="font-sans text-[11px] text-slate-600">{state.attached ? APPLICANT.resume : "Upload résumé (PDF)"}</span>
+              <span className="font-sans text-[11px] text-slate-600">{state.attached ? APPLICANT.resume : "Upload resume (PDF)"}</span>
               {state.attached ? (
                 <span className="ml-auto font-sans text-[9.5px] font-semibold text-emerald-600">✓ attached</span>
               ) : null}

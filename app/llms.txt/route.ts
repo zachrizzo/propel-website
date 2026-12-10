@@ -17,7 +17,7 @@ ${site.description}
 Propel is a browser agent for completing job applications. It works in your
 Chrome tab on the sites where you apply: LinkedIn, Indeed, company career sites,
 and applicant tracking systems. It uses a saved profile to fill repeat fields,
-attach a résumé and requested materials, reuse saved screening answers, move
+attach a resume and requested materials, reuse saved screening answers, move
 through multi-step forms, and maintain an application record. The application
 stays visible in the user's browser. Auto-submit is on by default; the user can
 turn it off in Settings to review and submit each application themselves.
@@ -36,8 +36,8 @@ not affiliated with or endorsed by LinkedIn or any other job site.
 
 ## Why people use it
 
-- Save a profile, résumé and answers once and reuse them on every application.
-- Reduce repeated typing and résumé uploads.
+- Save a profile, resume and answers once and reuse them on every application.
+- Reduce repeated typing and resume uploads.
 - Reuse saved answers when the same screening question appears later.
 - Move through multi-step application flows.
 - Keep an application record without maintaining a separate tracker.

@@ -34,7 +34,7 @@ export async function replaceResume(form: FormData) {
       { upsert: true, contentType: entry.payload.mediaType });
     if (object.error) throw object.error;
     if (!existing || existing.deleted || existing.payload.reuseDisabled === true) {
-      // First make the complete private original discoverable; only then change the selected résumé.
+      // First make the complete private original discoverable; only then change the selected resume.
       const payload = !existing?.deleted && existing?.payload.digest === entry.payload.digest
         ? { ...existing.payload, reuseDisabled: false } : entry.payload;
       await writeAnswers(client, [writeRecord(docId, "document", payload, existing?.revision ?? 0)]);

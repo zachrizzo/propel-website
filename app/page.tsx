@@ -14,7 +14,7 @@ export const revalidate = 3600;
 
 const MANUAL_WORK = [
   "Retype your contact details and work history",
-  "Find and upload the same résumé again",
+  "Find and upload the same resume again",
   "Re-answer familiar screening questions",
   "Click through every page of a longer form",
   "Rebuild the application in your own tracker",
@@ -22,7 +22,7 @@ const MANUAL_WORK = [
 
 const PROPEL_WORK = [
   "Starts from your saved application profile",
-  "Attaches your résumé and requested materials",
+  "Attaches your resume and requested materials",
   "Reuses saved answers when the question matches",
   "Keeps moving through multi-step application forms",
   "Submits the finished application, or hands it to you to review if auto-submit is off",
@@ -37,7 +37,7 @@ const FEATURES = [
   },
   {
     t: "Attaches your materials",
-    d: "It uploads your saved résumé and can handle requested application materials instead of making you browse for the same files again.",
+    d: "It uploads your saved resume and can handle requested application materials instead of making you browse for the same files again.",
     i: "file",
   },
   {
@@ -109,12 +109,12 @@ const STEPS = [
   {
     n: "02",
     title: "Save your profile once",
-    body: "Add your contact details, work history, résumé, links and the screening answers you give most often.",
+    body: "Add your contact details, work history, resume, links and the screening answers you give most often.",
   },
   {
     n: "03",
     title: "Open a role you want",
-    body: "Start from LinkedIn, Indeed, a company career site or an applicant tracking system. Propel reads the live form, fills every step it can and attaches your résumé.",
+    body: "Start from LinkedIn, Indeed, a company career site or an applicant tracking system. Propel reads the live form, fills every step it can and attaches your resume.",
   },
   {
     n: "04",
@@ -290,7 +290,7 @@ export default async function Home() {
           </p>
           <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-mist">
             Open a job application in Chrome and Propel&apos;s side panel goes to work. Propel fills the form from your
-            saved profile, attaches a résumé file you select and asks you about anything unfamiliar. Auto-submit is on
+            saved profile, attaches a resume file you select and asks you about anything unfamiliar. Auto-submit is on
             by default; turn it off in Settings to review and submit the final application yourself. Some sites and
             controls still need manual steps, and Propel hands the page back when it cannot finish.
           </p>
@@ -312,7 +312,7 @@ export default async function Home() {
             </h2>
             <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-mist">
               Applying to dozens of roles means typing the same facts into form after form. Propel carries
-              your profile, résumé and answers forward, so your time goes into choosing where to apply.
+              your profile, resume and answers forward, so your time goes into choosing where to apply.
             </p>
           </Reveal>
           <div className="mt-12 grid gap-5 md:grid-cols-2">

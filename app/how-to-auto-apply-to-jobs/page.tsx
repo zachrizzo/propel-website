@@ -10,7 +10,7 @@ const PATH = "/how-to-auto-apply-to-jobs";
 
 export const metadata = publicPageMetadata({
   title: "How to Auto-Apply to Jobs on Any Website",
-  description: "Learn how to use Propel Job Agent in Chrome: add the extension, save your profile, choose a résumé and, if you like, review each application before submission.",
+  description: "Learn how to use Propel Job Agent in Chrome: add the extension, save your profile, choose a resume and, if you like, review each application before submission.",
   path: PATH,
   article: true,
 });
@@ -19,13 +19,13 @@ const SECTIONS = [
   {
     h: "What “auto-apply” actually means",
     p: [
-      "Auto-applying means letting a tool complete the repetitive parts of an application: contact details, work history, links, résumé uploads, and familiar screening questions, all from information you have already provided. The goal is to remove repeated typing while you still choose the role, and can review what will be submitted by turning off auto-submit.",
+      "Auto-applying means letting a tool complete the repetitive parts of an application: contact details, work history, links, resume uploads, and familiar screening questions, all from information you have already provided. The goal is to remove repeated typing while you still choose the role, and can review what will be submitted by turning off auto-submit.",
     ],
   },
   {
     h: "1. Save your application profile",
     p: [
-      "Sign in to your Propel account and save your contact details, work history, links, and preferred answers. Choose the résumé file you want to attach to an application.",
+      "Sign in to your Propel account and save your contact details, work history, links, and preferred answers. Choose the resume file you want to attach to an application.",
     ],
   },
   {
@@ -49,7 +49,7 @@ const SECTIONS = [
   {
     h: "5. Auto-submit, or review first",
     p: [
-      "Auto-submit is on by default: once the form is filled, Propel presses the final submit. To check the employer, role, selected résumé, contact details, and screening answers before anything is sent, turn auto-submit off in Settings and submit each application yourself. If a required answer is unknown, or email or login verification, 2FA or CAPTCHA, or an unsupported control appears, take over in the browser and continue when the page is ready.",
+      "Auto-submit is on by default: once the form is filled, Propel presses the final submit. To check the employer, role, selected resume, contact details, and screening answers before anything is sent, turn auto-submit off in Settings and submit each application yourself. If a required answer is unknown, or email or login verification, 2FA or CAPTCHA, or an unsupported control appears, take over in the browser and continue when the page is ready.",
     ],
   },
 ];

@@ -92,10 +92,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const resumeName = typeof resumeDocument?.data?.payload?.name === "string" && resumeDocument.data.payload.reuseDisabled !== true
     ? resumeDocument.data.payload.name : null;
   const resumeNotices: Record<string, string> = {
-    saved: "Résumé saved. It will sync to the extension with the same account. Applications already in progress keep their original file.",
+    saved: "Resume saved. It will sync to the extension with the same account. Applications already in progress keep their original file.",
     invalid: "Choose a PDF, Word, or text file between 1 byte and 256 KB.",
-    changed: "Your résumé changed elsewhere. Check the current file and try again.",
-    unavailable: "We couldn’t save the résumé. Refresh and try again.",
+    changed: "Your resume changed elsewhere. Check the current file and try again.",
+    unavailable: "We couldn’t save the resume. Refresh and try again.",
   };
   const resumeNotice = query.resume && Object.hasOwn(resumeNotices, query.resume) ? resumeNotices[query.resume] : null;
   const entitlement = entitlementResult.error ? null : toEntitlement(entitlementResult.data);
@@ -154,17 +154,17 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       </section>
 
       <section id="resume" aria-labelledby="resume-title" className="mt-12 scroll-mt-8 rounded-2xl border border-iris-400/15 bg-ink-800/70 p-6">
-        <h2 id="resume-title" className="font-display text-lg font-semibold text-cream">Your résumé</h2>
-        {resumeSelection.error || resumeDocument?.error ? <Notice tone="error">We couldn’t read your résumé settings. Refresh and try again.</Notice> : (
+        <h2 id="resume-title" className="font-display text-lg font-semibold text-cream">Your resume</h2>
+        {resumeSelection.error || resumeDocument?.error ? <Notice tone="error">We couldn’t read your resume settings. Refresh and try again.</Notice> : (
           <form action={replaceResume} className="mt-2 grid max-w-lg gap-3">
             <input type="hidden" name="revision" value={resumeSelection.data?.revision ?? 0} />
-            <p className="break-words text-[14px] text-mist">{resumeName ?? "No résumé uploaded yet."}</p>
+            <p className="break-words text-[14px] text-mist">{resumeName ?? "No resume uploaded yet."}</p>
             {resumeNotice ? <Notice tone={query.resume === "saved" ? "success" : "error"}>{resumeNotice}</Notice> : null}
-            <label htmlFor="resume-file" className="text-sm font-semibold text-cream">Choose a résumé file</label>
+            <label htmlFor="resume-file" className="text-sm font-semibold text-cream">Choose a resume file</label>
             <input id="resume-file" name="resume" type="file" accept=".pdf,.doc,.docx,.txt" aria-describedby="resume-help" required className="max-w-full text-sm text-mist" />
             <p id="resume-help" className="text-[13px] text-fog">PDF, Word, or text. Up to 256 KB.</p>
             <button type="submit" className="w-fit rounded-lg bg-iris-600 px-4 py-2 text-sm font-semibold text-white hover:bg-iris-700">
-              {resumeName ? "Change résumé" : "Upload résumé"}
+              {resumeName ? "Change resume" : "Upload resume"}
             </button>
           </form>
         )}

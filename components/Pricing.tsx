@@ -5,7 +5,7 @@ import { site } from "@/lib/site";
 // Every plan includes the same agent; plans differ only in how many applications a month.
 const INCLUDED = [
   "Works on LinkedIn, Indeed, career sites and ATS",
-  "Your saved profile, résumé and answers",
+  "Your saved profile, resume and answers",
   "Optional review: turn off auto-submit",
   "A record of every application",
 ];

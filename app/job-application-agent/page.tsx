@@ -18,11 +18,11 @@ export const metadata = publicPageMetadata({
 const SECTIONS = [
   {
     title: "What is a job application agent?",
-    body: "A job application agent completes repetitive work in your browser: entering contact details and work history, attaching a résumé and requested materials, reusing answers you have already provided, and moving through multi-step application forms. A useful agent should leave role selection with you, and let you choose whether to review each application before it is submitted.",
+    body: "A job application agent completes repetitive work in your browser: entering contact details and work history, attaching a resume and requested materials, reusing answers you have already provided, and moving through multi-step application forms. A useful agent should leave role selection with you, and let you choose whether to review each application before it is submitted.",
   },
   {
     title: "Why carrying your context forward matters",
-    body: "Your contact details, work history, résumé, links, and many screening answers do not change. Propel keeps those saved details as a profile it can carry into the next application, so each new role does not force you back to a blank form.",
+    body: "Your contact details, work history, resume, links, and many screening answers do not change. Propel keeps those saved details as a profile it can carry into the next application, so each new role does not force you back to a blank form.",
   },
   {
     title: "Coverage: every site where you apply",
@@ -34,7 +34,7 @@ const SECTIONS = [
   },
   {
     title: "What to look for before using automation",
-    body: "Use a tool that keeps the application visible, makes its data handling clear, maintains a useful record, and lets you choose whether to review before submission. Automation should remove repeated work without replacing your judgment about the role, résumé, or answers you send.",
+    body: "Use a tool that keeps the application visible, makes its data handling clear, maintains a useful record, and lets you choose whether to review before submission. Automation should remove repeated work without replacing your judgment about the role, resume, or answers you send.",
   },
 ];
 
@@ -74,7 +74,7 @@ export default function JobApplicationAgent() {
           </Reveal>
           <Reveal delay={0.12} immediate>
             <p className="mt-5 text-lg leading-relaxed text-mist">
-              Save your profile, résumé, and screening answers once. Propel fills applications in your Chrome tab on LinkedIn, Indeed, company career sites and applicant tracking systems. With auto-submit off, it keeps the result in front of you to review and submit.
+              Save your profile, resume, and screening answers once. Propel fills applications in your Chrome tab on LinkedIn, Indeed, company career sites and applicant tracking systems. With auto-submit off, it keeps the result in front of you to review and submit.
             </p>
           </Reveal>
 

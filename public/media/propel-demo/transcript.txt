@@ -2,9 +2,9 @@ Propel — a guided walkthrough
 
 Meet Propel, a Chrome extension that helps with the repetitive parts of job applications.
 
-Add your résumé and choose your submission settings. Then open a role you want, and select Apply here.
+Add your resume and choose your submission settings. Then open a role you want, and select Apply here.
 
-Propel fills supported fields from your saved information, and attaches your résumé.
+Propel fills supported fields from your saved information, and attaches your resume.
 
 If a question needs you, it pauses. Answer in the side panel, then continue.
 

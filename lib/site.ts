@@ -51,8 +51,8 @@ export const site = {
   // interrupting the homepage's current-product conversion path.
   roadmap: [
     {
-      title: "Résumé tailoring",
-      body: "Propel rewrites and tailors your résumé to each role automatically, so an application can lead with the experience that role is looking for.",
+      title: "Resume tailoring",
+      body: "Propel rewrites and tailors your resume to each role automatically, so an application can lead with the experience that role is looking for.",
     },
     {
       title: "Your LinkedIn presence, handled",
@@ -68,7 +68,7 @@ export const site = {
   faq: [
     {
       q: "What does Propel take off my plate?",
-      a: "Propel handles the repeat application work: filling from your saved profile and work history, attaching your résumé and requested materials, reusing saved screening answers when they match, moving through multi-step forms, and keeping an application record. You choose the role. Auto-submit is on by default; turn it off in Settings to review and submit each application yourself.",
+      a: "Propel handles the repeat application work: filling from your saved profile and work history, attaching your resume and requested materials, reusing saved screening answers when they match, moving through multi-step forms, and keeping an application record. You choose the role. Auto-submit is on by default; turn it off in Settings to review and submit each application yourself.",
     },
     {
       q: "Which job sites does Propel work on?",
