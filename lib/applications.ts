@@ -1,5 +1,6 @@
 import { gunzipSync } from "node:zlib";
 import { after } from "next/server";
+import { recordedManualSubmission } from "./manual-submission";
 import type { createClient } from "@/lib/supabase/server";
 
 /**
@@ -61,7 +62,7 @@ const PAYLOAD_CONCURRENCY = 6;
 const SUMMARY_CACHE_SIZE = 3000;
 const SUMMARY_MAX_BYTES = 8192;
 // Change for incompatible mapping updates. Older summaries can gain optional fields in place.
-const SUMMARY_VERSION = 1;
+const SUMMARY_VERSION = 2;
 const SUMMARY_WRITE_BATCH = 120;
 
 type JournalRef = { id: string; hash: string; activity: number; state?: string; summary?: Summary };
@@ -399,7 +400,7 @@ type PayloadRow = { record_id: string; content_hash: string; payload: unknown };
 async function readSummaries(supabase: JournalClient, userId: string, refs: JournalRef[], writes?: Map<string, Projection>) {
   const result = new Map<string, Summary>();
   const missing: JournalRef[] = [];
-  const cacheKey = (id: string, hash: string) => `${userId}/${id}/${hash}`;
+  const cacheKey = (id: string, hash: string) => `${SUMMARY_VERSION}/${userId}/${id}/${hash}`;
   for (const ref of refs) {
     // Older summaries still narrow the search. Only selected journals need to be decoded again to add time.
     const application = ref.summary?.application;
@@ -430,9 +431,12 @@ async function readSummaries(supabase: JournalClient, userId: string, refs: Jour
       if (error) throw error;
       for (const record of data ?? []) {
         const task = readTask(record, record.record_id.startsWith(CURRENT_PREFIX));
-        const summary = task ? { taskId: task.taskId, application: applicationFromTask(task) } : null;
+        const application = task ? applicationFromTask(task) : null;
+        const resolved = task && application ? await recoverManualSubmission(supabase, userId, task, application) : null;
+        const summary = task ? { taskId: task.taskId, application: resolved?.application ?? application } : null;
         result.set(record.record_id, summary);
-        if (Buffer.byteLength(JSON.stringify(summary)) <= SUMMARY_MAX_BYTES) {
+        // Task and event segments can sync separately. Don't cache the older label before the terminal event arrives.
+        if (resolved?.cacheable !== false && Buffer.byteLength(JSON.stringify(summary)) <= SUMMARY_MAX_BYTES) {
           writes?.set(record.record_id, { record_id: record.record_id, content_hash: record.content_hash, summary });
           summaries.set(cacheKey(record.record_id, record.content_hash), summary);
           if (summaries.size > SUMMARY_CACHE_SIZE) summaries.delete(summaries.keys().next().value!);
@@ -682,12 +686,35 @@ export async function readVerificationActivity(supabase: JournalClient, userId: 
   return activity;
 }
 
+/** Old builds resumed the browser instead of recording “Submitted by you” in the task row.
+ * Only generic completed rows can take this fallback. Read a small tail of the same account's journal,
+ * and only trust the explicit panel control, never arbitrary page or model text. */
+async function recoverManualSubmission<T extends Application>(supabase: JournalClient, userId: string, task: JournalTask,
+  application: T): Promise<{ application: T; cacheable: boolean }> {
+  if (application.status !== "Marked complete" || task.row.reason_code !== "free_agent_completed" ||
+      !application.updatedAt || !hasReceiptCriterion(parseJson(task.row.context_json) ?? {})) return { application, cacheable: true };
+  const prefix = `journal_events:${task.taskId}:`;
+  const { data, error } = await journalRecords(supabase, userId, "record_id,payload")
+    .gte("record_id", prefix).lt("record_id", `journal_events:${task.taskId};`)
+    .order("updated_at", { ascending: false }).order("record_id", { ascending: false }).limit(6);
+  if (error) return { application, cacheable: false };
+  const { submittedAt, terminalSeen } = recordedManualSubmission(
+    (data ?? []).filter(row => row.record_id.startsWith(prefix)).map(row => row.payload),
+    task.taskId, application.createdAt, application.updatedAt);
+  if (submittedAt == null) return { application, cacheable: terminalSeen };
+  return { application: { ...application, status: "Submitted by you", group: "submitted",
+    summary: "You told Propel this application went through.", submittedAt }, cacheable: true };
+}
+
 export async function getApplication(supabase: JournalClient, userId: string, taskId: string): Promise<ApplicationDetail | null> {
   if (!isApplicationId(taskId)) return null;
   const current = await journalRecords(supabase, userId, "record_id,payload").eq("record_id", CURRENT_PREFIX + taskId).maybeSingle();
   if (current.error) throw current.error;
   const task = current.data && readTask(current.data, true);
-  if (task) return applicationDetail(task);
+  if (task) {
+    const detail = applicationDetail(task);
+    return detail ? (await recoverManualSubmission(supabase, userId, task, detail)).application : null;
+  }
 
   const legacy = await journalRecords(supabase, userId, "record_id,payload").like("record_id", LEGACY_PREFIX + "%")
     .eq("payload->row->>task_id", taskId).limit(1).maybeSingle();
