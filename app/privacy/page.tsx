@@ -42,7 +42,7 @@ export default function Privacy() {
 
       <Section title="Propel Chrome extension">
         <p>The standalone extension reads form labels, choices, surrounding page text, and current field values on pages you choose to work on. It uses information you provide, saved answers, and documents to complete the task. Your Propel sign-in session, local task records, and an upload queue are stored in Chrome. Saved information, documents, and task history are also synchronized to your account on Propel&rsquo;s Supabase service. Offline changes wait on your device until synchronization succeeds.</p>
-        <p>Relevant page content, document text, saved-answer values, and supporting information may be sent through Propel&rsquo;s authenticated model service to OpenAI or Jev for retrieval, drafting, and browser planning. When visual understanding is needed, a screenshot of the visible task tab may be sent to OpenAI. Screenshots may include personal information and values visible on the page. The document you select may also be attached to the employer&rsquo;s form. Employer browser-session cookies and credentials remain in the browser; credential headers and secret fields are excluded from task transcripts.</p>
+        <p>Relevant page content, document text, saved-answer values, and supporting information may be sent through Propel&rsquo;s authenticated model service to OpenAI, Jev, or Meta, depending on the task, for retrieval, drafting, and browser planning. When visual understanding is needed, a screenshot of the visible task tab may be sent to OpenAI. Screenshots may include personal information and values visible on the page. The document you select may also be attached to the employer&rsquo;s form. Employer browser-session cookies and credentials remain in the browser; credential headers and secret fields are excluded from task transcripts.</p>
         <p>Auto-submit is on by default. Turn it off in Settings to review each application and submit it yourself. Service providers may retain data under their own policies. Questions about your data: zachcilwa@gmail.com.</p>
       </Section>
 
@@ -101,7 +101,7 @@ export default function Privacy() {
       </Section>
 
       <Section title="What is sent to AI models">
-        <p>Propel uses OpenAI and Jev through its authenticated Supabase model service to retrieve supporting information, draft answers under your writing settings, and plan browser actions. Requests can include:</p>
+        <p>Propel uses OpenAI, Jev, and Meta through its authenticated Supabase model service to retrieve supporting information, draft answers under your writing settings, and plan browser actions. Meta provides Muse models for selected browser-planning requests. The information sent depends on the request and the model used. Requests can include:</p>
         <List>
           <li>relevant page text, form labels, choices and current values;</li>
           <li>relevant profile facts, saved answers, task-specific answers, and document text or excerpts;</li>
@@ -110,6 +110,12 @@ export default function Privacy() {
         </List>
         <p>OpenAI Responses requests set response storage to false. That setting does not prevent all provider retention. OpenAI&rsquo;s handling of API data is described in its <a href="https://developers.openai.com/api/docs/guides/your-data" className="text-iris-300 underline underline-offset-4 hover:text-cream">data-controls documentation</a>. Propel retains readable model inputs and returned outputs as account-owned task history on Supabase. Providers handle requests under their own applicable policies.</p>
         <p>We don&rsquo;t use your data to train AI models.</p>
+      </Section>
+
+      <Section title="Chrome extension: Gmail (optional)">
+        <p>Connecting Gmail is separate from signing in to Propel with Google. If you connect Gmail, the Chrome extension asks Google for permission to read your mailbox and send email from your account. You can use Propel without connecting Gmail.</p>
+        <p>Propel uses read access for supported job application workflows, such as finding verification or account-recovery messages, confirming an email was sent, and checking for replies to applications. Depending on the step, Propel may read sender and recipient details, subjects, timestamps, message previews, or message content needed to find a code or link. Send access lets Propel send an application email from your Gmail account when you use an email-based application workflow. Sending may include the recipient, subject, message and any selected attachments.</p>
+        <p>You can disconnect Gmail in the extension or remove Propel&rsquo;s access in your Google Account. Disconnecting stops future access; it does not unsend emails or delete application records already saved in Propel.</p>
       </Section>
 
       <Section title="Legacy Mac app: Gmail (optional)">
@@ -144,8 +150,9 @@ export default function Privacy() {
           <li><Strong>Supabase</Strong> for your account, sign-in and stored data;</li>
           <li><Strong>OpenAI</Strong> for the AI models, as described above;</li>
           <li><Strong>Jev (Typesafe AI)</Strong> for selected saved-information retrieval and browser-planning requests;</li>
+          <li><Strong>Meta</Strong> for selected browser-planning requests using Muse, as described above;</li>
           <li><Strong>Stripe</Strong> for payments;</li>
-          <li><Strong>Google</Strong> if you sign in with Google or connect Gmail in the legacy Mac app;</li>
+          <li><Strong>Google</Strong> if you sign in with Google or connect Gmail in the Chrome extension or legacy Mac app;</li>
           <li><Strong>Vercel</Strong> to host this website and count page views;</li>
           <li>The employer or application site receives the form values and documents that Propel fills or attaches on your behalf.</li>
           <li>
@@ -165,6 +172,7 @@ export default function Privacy() {
           <li>Stop using a document while retaining its original, or select Delete file to remove the stored original. Offline deletions wait to synchronize.</li>
           <li>Pause or stop tasks and turn auto-submit off in Settings.</li>
           <li>Remove the standalone Propel extension from <span className="font-mono text-cream">chrome://extensions</span> to stop its browser access.</li>
+          <li>Disconnect Gmail in the Chrome extension or remove its access in your Google Account.</li>
           <li>For the legacy Mac app, leave automatic sign-in and account creation off, disconnect Gmail, or remove Propel Bridge and uninstall the Mac app.</li>
           <li>To request account deletion, <a href={`mailto:${site.email}`} className="text-iris-300 underline underline-offset-4 hover:text-cream">email Propel support</a> from your account&rsquo;s address. Local files remain until you remove them from your device.</li>
           <li>To get a copy of the data in your Propel account, email us from your account&rsquo;s address.</li>
