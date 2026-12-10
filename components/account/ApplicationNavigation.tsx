@@ -37,7 +37,7 @@ export function ApplicationFilters({ tabs, activeHref }: {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3">
       <nav aria-label="Filter applications" aria-busy={Boolean(loadingTab)} data-application-filter-pending={loadingTab ? "" : undefined}
-        className="flex w-fit max-w-full flex-wrap overflow-hidden rounded-xl border border-ink-600 bg-white text-sm font-semibold">
+        className="flex w-fit max-w-full flex-wrap gap-1 rounded-xl border border-ink-600 bg-ink-700/65 p-1 text-sm font-semibold">
         {tabs.map(({ label, href }) => {
           const selected = href === selectedHref;
           return (
@@ -50,7 +50,7 @@ export function ApplicationFilters({ tabs, activeHref }: {
                   router.push(href, { scroll: false });
                 });
               }}
-              className={`border-r border-ink-600 px-3.5 py-2.5 last:border-r-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-iris-700 sm:px-5 ${selected ? "bg-iris-500/15 text-iris-700" : "text-mist hover:bg-ink-700"}`}>
+              className={`whitespace-nowrap rounded-lg px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-iris-700 sm:px-4 ${selected ? "bg-white text-iris-700 shadow-sm" : "text-mist hover:bg-white/70"}`}>
               {label}
             </Link>
           );

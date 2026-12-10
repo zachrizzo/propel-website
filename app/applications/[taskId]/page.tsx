@@ -1,8 +1,9 @@
+import { PortalHeader } from "@/components/account/PortalHeader";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ApplicationBadge, ApplicationDate, ApplicationHeader, ApplicationWorkTime } from "@/components/account/ApplicationViews";
+import { ApplicationBadge, ApplicationDate, ApplicationWorkTime } from "@/components/account/ApplicationViews";
 import { Notice, secondaryButton } from "@/components/account/ui";
 import { getApplication, isApplicationId, readVerificationActivity, type ApplicationDetail, type VerificationActivity } from "@/lib/applications";
 import { createClient } from "@/lib/supabase/server";
@@ -77,8 +78,8 @@ export default async function ApplicationPage({ params }: { params: Promise<{ ta
   if (application === null) notFound();
 
   return (
-    <main className="relative mx-auto max-w-4xl px-4 pb-16 pt-7 sm:px-6">
-      <ApplicationHeader email={user.email} />
+    <main className="relative mx-auto max-w-5xl px-4 pb-16 pt-5 sm:px-6 sm:pt-7">
+      <PortalHeader email={user.email} current="applications" />
       <Link href="/applications" className="mt-9 inline-block text-sm font-semibold text-iris-700 underline-offset-4 hover:underline">← Your applications</Link>
       {application === undefined ? (
         <div className="mt-6"><Notice tone="error">We couldn&rsquo;t load this application. <a href={path} className="underline">Try again</a>.</Notice></div>

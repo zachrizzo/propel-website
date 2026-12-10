@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ApplicationHeader } from "@/components/account/ApplicationViews";
+import { PortalHeader } from "@/components/account/PortalHeader";
 import { Notice } from "@/components/account/ui";
 import { createClient } from "@/lib/supabase/server";
 import { displayQuestion, newestAnswers, readAnswers, type Answer } from "@/lib/saved-answers";
@@ -61,13 +60,9 @@ export default async function SavedAnswers({ searchParams }: { searchParams: Pro
 
   let answers: Answer[] | null = null;
   try { answers = newestAnswers(readAnswers(await answerRows(supabase, user.id))); } catch { /* Show a retry state, not an empty list. */ }
-  return <main className="relative mx-auto max-w-4xl px-4 pb-16 pt-7 sm:px-6">
-    <ApplicationHeader email={user.email} />
-    <nav className="mt-8 flex gap-4 text-sm font-semibold" aria-label="Propel portal">
-      <Link href="/applications" className="text-iris-700 hover:underline">Applications</Link>
-      <Link href="/account/saved-answers" aria-current="page" className="text-cream underline underline-offset-4">Saved answers</Link>
-    </nav>
-    <h1 className="mt-5 font-display text-3xl font-bold tracking-tight text-cream">Saved answers</h1>
+  return <main className="relative mx-auto max-w-5xl px-4 pb-16 pt-5 sm:px-6 sm:pt-7">
+    <PortalHeader email={user.email} current="answers" />
+    <h1 className="mt-8 font-display text-3xl font-bold tracking-tight text-cream">Saved answers</h1>
     <p className="mb-6 mt-2 text-sm text-mist">Manage the answers Propel can reuse on your applications. Changes reach the extension when it syncs.</p>
     {notice && Object.hasOwn(messages, notice) && <div className="mb-4"><Notice tone="info">{messages[notice]}</Notice></div>}
     {answers === null ? <Notice tone="info">Saved answers couldn’t load. Reload the page to try again.</Notice> : <>

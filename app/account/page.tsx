@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import Logo from "@/components/Logo";
-import { BuyExtraApplications, ChoosePlan, DeleteAccount, ManageBilling, SignOut } from "@/components/account/AccountActions";
+import { PortalHeader } from "@/components/account/PortalHeader";
+import { BuyExtraApplications, ChoosePlan, DeleteAccount, ManageBilling } from "@/components/account/AccountActions";
 import { replaceResume } from "./resume/actions";
 import { DEFAULT_RESUME_RECORD } from "@/lib/resume-records";
-import { Notice } from "@/components/account/ui";
+import { Notice, primaryButton } from "@/components/account/ui";
 import { LIVE_SUBSCRIPTION, PLAN_COLUMNS, price, toEntitlement, toPlan, type Entitlement, type Plan } from "@/lib/account";
 import { site } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
@@ -110,28 +110,27 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const status = ending ? ENDING : STATUS[entitlement?.subscriptionStatus ?? "none"];
 
   return (
-    <main className="relative mx-auto max-w-4xl px-5 pb-20 pt-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <a href="/" aria-label="Propel home"><Logo /></a>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <a href="/applications" className="text-[13.5px] font-medium text-iris-700 underline-offset-4 hover:underline">Applications</a>
-          <a href="/account/saved-answers" className="whitespace-nowrap text-[13.5px] font-medium text-iris-700 underline-offset-4 hover:underline">Saved answers</a>
-          <span className="max-w-[180px] truncate text-[13.5px] text-mist sm:max-w-[240px]">{auth.user.email}</span>
-          <SignOut />
+    <main className="relative mx-auto max-w-5xl px-4 pb-20 pt-5 sm:px-6 sm:pt-7">
+      <PortalHeader email={auth.user.email} current="account" />
+      <div className="my-8 grid gap-4 sm:my-10 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+        <div>
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-iris-700">Workspace settings</p>
+          <h1 className="font-display text-4xl font-bold tracking-tight text-cream sm:text-5xl">Your account</h1>
+          <p className="mt-2 text-sm leading-relaxed text-mist sm:text-base">Manage your plan, resume, and billing in one place.</p>
         </div>
-      </header>
-
-      <p className="mt-14 font-mono text-[12px] uppercase tracking-[0.18em] text-iris-400">Account</p>
-      <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-cream">Your plan</h1>
+        {auth.user.email ? <p className="break-all rounded-xl border border-ink-600 bg-white px-4 py-2.5 text-sm font-medium text-mist sm:max-w-xs lg:hidden">{auth.user.email}</p> : null}
+      </div>
 
       {query.password === "updated" ? <div className="mt-6"><Notice tone="success">{query.from === "extension" ? "Password updated. Open the Propel side panel and sign in with your new password." : "Your password was updated."}</Notice></div> : null}
 
-      <section className="ring-grad glass mt-8 rounded-3xl p-6 sm:p-8">
+      <div className="grid gap-4 lg:grid-cols-2">
+      <section aria-labelledby="plan-section-title" className="rounded-2xl border border-ink-600 bg-gradient-to-br from-white to-[#edf5ff] p-5 shadow-sm sm:p-6">
+        <h2 id="plan-section-title" className="mb-4 text-xs font-bold uppercase tracking-[0.12em] text-iris-700">Plan and usage</h2>
         {entitlement ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <h2 className="font-display text-2xl font-bold text-cream">{entitlement.displayName}</h2>
+                <h3 className="font-display text-3xl font-bold text-cream">{entitlement.displayName}</h3>
                 {status ? <span className={`rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${status.className}`}>{status.label}</span> : null}
               </div>
               {entitlement.hasStripeCustomer ? <ManageBilling /> : null}
@@ -153,26 +152,31 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         )}
       </section>
 
-      <section id="resume" aria-labelledby="resume-title" className="mt-12 scroll-mt-8 rounded-2xl border border-iris-400/15 bg-ink-800/70 p-6">
-        <h2 id="resume-title" className="font-display text-lg font-semibold text-cream">Your resume</h2>
+      <section id="resume" aria-labelledby="resume-title" className="scroll-mt-8 rounded-2xl border border-ink-600 bg-white p-5 shadow-sm sm:p-6">
+        <h2 id="resume-title" className="font-display text-xl font-bold text-cream">Your resume</h2>
         {resumeSelection.error || resumeDocument?.error ? <Notice tone="error">We couldn’t read your resume settings. Refresh and try again.</Notice> : (
-          <form action={replaceResume} className="mt-2 grid max-w-lg gap-3">
+          <form action={replaceResume} className="mt-3 grid gap-3">
             <input type="hidden" name="revision" value={resumeSelection.data?.revision ?? 0} />
-            <p className="break-words text-[14px] text-mist">{resumeName ?? "No resume uploaded yet."}</p>
+            <div className="flex min-w-0 items-center gap-3 rounded-xl border border-ink-600 bg-ink px-3 py-2.5">
+              <svg aria-hidden="true" className="h-5 w-5 shrink-0 text-iris-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h6" /></svg>
+              <p className="min-w-0 break-words text-sm font-medium text-mist">{resumeName ?? "No resume uploaded yet."}</p>
+            </div>
             {resumeNotice ? <Notice tone={query.resume === "saved" ? "success" : "error"}>{resumeNotice}</Notice> : null}
             <label htmlFor="resume-file" className="text-sm font-semibold text-cream">Choose a resume file</label>
-            <input id="resume-file" name="resume" type="file" accept=".pdf,.doc,.docx,.txt" aria-describedby="resume-help" required className="max-w-full text-sm text-mist" />
+            <input id="resume-file" name="resume" type="file" accept=".pdf,.doc,.docx,.txt" aria-describedby="resume-help" required className="w-full min-w-0 rounded-xl border border-ink-600 bg-white p-2 text-sm text-mist file:mr-3 file:rounded-lg file:border-0 file:bg-[#e9f3ff] file:px-3 file:py-2 file:text-sm file:font-semibold file:text-iris-700 hover:file:bg-[#dbeaff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-iris-700" />
             <p id="resume-help" className="text-[13px] text-fog">PDF, Word, or text. Up to 256 KB.</p>
-            <button type="submit" className="w-fit rounded-lg bg-iris-600 px-4 py-2 text-sm font-semibold text-white hover:bg-iris-700">
+            <button type="submit" className={`${primaryButton} w-fit`}>
               {resumeName ? "Change resume" : "Upload resume"}
             </button>
           </form>
         )}
       </section>
 
+      </div>
+
       {entitlement && subscriptionPlans.length ? (
         <section className="mt-12">
-          <h2 className="font-display text-xl font-semibold text-cream">{subscribed ? "Change plan" : "Upgrade"}</h2>
+          <h2 className="font-display text-2xl font-bold text-cream">{subscribed ? "Change plan" : "Explore plans"}</h2>
           <p className="mt-1.5 text-[14px] text-mist">
             An application counts once Propel starts filling in its form. Skipped and mismatched jobs are free, and so is one that stops before Propel enters anything.
           </p>
