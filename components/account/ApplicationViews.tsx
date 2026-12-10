@@ -18,6 +18,7 @@ export function ApplicationHeader({ email }: { email: string | undefined }) {
       <Link href="/" aria-label="Propel home"><Logo /></Link>
       <div className="flex items-center gap-4">
         <Link href="/account" className="text-sm font-medium text-iris-700 underline-offset-4 hover:underline">Account</Link>
+        <Link href="/account/saved-answers" className="text-sm font-medium text-iris-700 underline-offset-4 hover:underline">Saved answers</Link>
         <span className="hidden max-w-60 truncate text-sm text-mist sm:block">{email}</span>
         <SignOut />
       </div>

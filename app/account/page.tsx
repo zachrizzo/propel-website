@@ -95,10 +95,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
   return (
     <main className="relative mx-auto max-w-4xl px-5 pb-20 pt-8">
-      <header className="flex items-center justify-between gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <a href="/" aria-label="Propel home"><Logo /></a>
         <div className="flex items-center gap-4">
           <a href="/applications" className="text-[13.5px] font-medium text-iris-700 underline-offset-4 hover:underline">Applications</a>
+        <a href="/account/saved-answers" className="text-[13.5px] font-medium text-iris-700 underline-offset-4 hover:underline">Saved answers</a>
           <span className="max-w-[180px] truncate text-[13.5px] text-mist sm:max-w-[240px]">{auth.user.email}</span>
           <SignOut />
         </div>
