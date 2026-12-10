@@ -276,7 +276,7 @@ export default function LoginForm({ next, initialMode, callbackError, fromExtens
 
         {reset ? (
           <button type="button" className={`${textButton} w-full`} onClick={() => changeView("signin")} disabled={disabled}>Back to sign in</button>
-        ) : (
+        ) : !signup ? (
           <>
             <div className="flex items-center gap-3 text-sm text-mist" aria-hidden="true">
               <span className="h-px flex-1 bg-iris-400/20" />or<span className="h-px flex-1 bg-iris-400/20" />
@@ -291,7 +291,7 @@ export default function LoginForm({ next, initialMode, callbackError, fromExtens
               {busy === "google" ? "Opening Google…" : "Continue with Google"}
             </button>
           </>
-        )}
+        ) : null}
       </div>
     </AuthCard>
   );

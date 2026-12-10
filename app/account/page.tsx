@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Logo from "@/components/Logo";
 import { BuyExtraApplications, ChoosePlan, DeleteAccount, ManageBilling, SignOut } from "@/components/account/AccountActions";
+import { replaceResume } from "./resume/actions";
+import { DEFAULT_RESUME_RECORD } from "@/lib/resume-records";
 import { Notice } from "@/components/account/ui";
 import { LIVE_SUBSCRIPTION, PLAN_COLUMNS, price, toEntitlement, toPlan, type Entitlement, type Plan } from "@/lib/account";
 import { site } from "@/lib/site";
@@ -72,16 +74,30 @@ function Usage({ entitlement }: { entitlement: Entitlement }) {
   );
 }
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ password?: string; from?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ password?: string; from?: string; resume?: string }> }) {
   const query = await searchParams;
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/login?next=/account");
 
-  const [entitlementResult, plansResult] = await Promise.all([
+  const [entitlementResult, resumeSelection, plansResult] = await Promise.all([
     supabase.rpc("get_entitlement"),
+    supabase.from("agent_records").select("payload,deleted,revision").eq("user_id", auth.user.id).eq("record_id", DEFAULT_RESUME_RECORD).maybeSingle(),
     supabase.from("plans").select(PLAN_COLUMNS).eq("active", true).eq("byo_ai", false).order("sort_order"),
   ]);
+  const artifactId = resumeSelection.data?.deleted ? null : resumeSelection.data?.payload?.artifactId;
+  const resumeDocument = typeof artifactId === "string" && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(artifactId)
+    ? await supabase.from("agent_records").select("payload").eq("user_id", auth.user.id)
+        .eq("record_id", "document:" + artifactId).eq("deleted", false).maybeSingle() : null;
+  const resumeName = typeof resumeDocument?.data?.payload?.name === "string" && resumeDocument.data.payload.reuseDisabled !== true
+    ? resumeDocument.data.payload.name : null;
+  const resumeNotices: Record<string, string> = {
+    saved: "Résumé saved. It will sync to the extension with the same account. Applications already in progress keep their original file.",
+    invalid: "Choose a PDF, Word, or text file between 1 byte and 256 KB.",
+    changed: "Your résumé changed elsewhere. Check the current file and try again.",
+    unavailable: "We couldn’t save the résumé. Refresh and try again.",
+  };
+  const resumeNotice = query.resume && Object.hasOwn(resumeNotices, query.resume) ? resumeNotices[query.resume] : null;
   const entitlement = entitlementResult.error ? null : toEntitlement(entitlementResult.data);
   const plans = (plansResult.data ?? []).map(toPlan);
   const subscriptionPlans = plans.filter((plan) => plan.billingKind === "subscription");
@@ -97,9 +113,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     <main className="relative mx-auto max-w-4xl px-5 pb-20 pt-8">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <a href="/" aria-label="Propel home"><Logo /></a>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <a href="/applications" className="text-[13.5px] font-medium text-iris-700 underline-offset-4 hover:underline">Applications</a>
-        <a href="/account/saved-answers" className="text-[13.5px] font-medium text-iris-700 underline-offset-4 hover:underline">Saved answers</a>
+          <a href="/account/saved-answers" className="whitespace-nowrap text-[13.5px] font-medium text-iris-700 underline-offset-4 hover:underline">Saved answers</a>
           <span className="max-w-[180px] truncate text-[13.5px] text-mist sm:max-w-[240px]">{auth.user.email}</span>
           <SignOut />
         </div>
@@ -134,6 +150,23 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           </>
         ) : (
           <Notice tone="error">We couldn&rsquo;t load your plan just now. Refresh the page, or email {site.email} if it keeps happening.</Notice>
+        )}
+      </section>
+
+      <section id="resume" aria-labelledby="resume-title" className="mt-12 scroll-mt-8 rounded-2xl border border-iris-400/15 bg-ink-800/70 p-6">
+        <h2 id="resume-title" className="font-display text-lg font-semibold text-cream">Your résumé</h2>
+        {resumeSelection.error || resumeDocument?.error ? <Notice tone="error">We couldn’t read your résumé settings. Refresh and try again.</Notice> : (
+          <form action={replaceResume} className="mt-2 grid max-w-lg gap-3">
+            <input type="hidden" name="revision" value={resumeSelection.data?.revision ?? 0} />
+            <p className="break-words text-[14px] text-mist">{resumeName ?? "No résumé uploaded yet."}</p>
+            {resumeNotice ? <Notice tone={query.resume === "saved" ? "success" : "error"}>{resumeNotice}</Notice> : null}
+            <label htmlFor="resume-file" className="text-sm font-semibold text-cream">Choose a résumé file</label>
+            <input id="resume-file" name="resume" type="file" accept=".pdf,.doc,.docx,.txt" aria-describedby="resume-help" required className="max-w-full text-sm text-mist" />
+            <p id="resume-help" className="text-[13px] text-fog">PDF, Word, or text. Up to 256 KB.</p>
+            <button type="submit" className="w-fit rounded-lg bg-iris-600 px-4 py-2 text-sm font-semibold text-white hover:bg-iris-700">
+              {resumeName ? "Change résumé" : "Upload résumé"}
+            </button>
+          </form>
         )}
       </section>
 
@@ -180,14 +213,17 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </section>
       ) : null}
 
-      <section className="mt-16 rounded-2xl border border-rose-400/15 bg-rose-500/[0.03] p-6">
-        <h2 className="font-display text-lg font-semibold text-cream">Delete your account</h2>
-        <p className="mt-1.5 max-w-2xl text-[14px] leading-relaxed text-mist">
-          This cancels your subscription immediately and permanently deletes your profile, saved answers, application
-          history and any unused applications from your Propel account. It can&rsquo;t be undone. Files saved in the
-          Propel extension stay on this device until you remove the extension from Chrome.
-        </p>
-        <DeleteAccount />
+      <section className="mt-12 border-t border-iris-400/15 pt-6">
+        <h2 className="font-display text-lg font-semibold text-cream">Account management</h2>
+        <details className="mt-3 rounded-2xl border border-rose-400/15 p-4">
+          <summary className="cursor-pointer text-sm font-semibold text-cream">Delete your account</summary>
+          <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-mist">
+            This cancels your subscription immediately and permanently deletes your profile, saved answers, application
+            history and any unused applications from your Propel account. It can&rsquo;t be undone. Files saved in the
+            Propel extension stay on this device until you remove the extension from Chrome.
+          </p>
+          <DeleteAccount />
+        </details>
       </section>
 
       <p className="mt-12 text-[13px] text-fog">
