@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { PortalHeader } from "@/components/account/PortalHeader";
-import { BuyExtraApplications, ChoosePlan, DeleteAccount, ManageBilling } from "@/components/account/AccountActions";
+import { BuyExtraApplications, ChoosePlan, ManageBilling } from "@/components/account/AccountActions";
 import { replaceResume } from "./resume/actions";
 import { DEFAULT_RESUME_RECORD } from "@/lib/resume-records";
 import { Notice, primaryButton } from "@/components/account/ui";
@@ -217,22 +217,14 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </section>
       ) : null}
 
-      <section className="mt-12 border-t border-iris-400/15 pt-6">
-        <h2 className="font-display text-lg font-semibold text-cream">Account management</h2>
-        <details className="mt-3 rounded-2xl border border-rose-400/15 p-4">
-          <summary className="cursor-pointer text-sm font-semibold text-cream">Delete your account</summary>
-          <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-mist">
-            This cancels your subscription immediately and permanently deletes your profile, saved answers, application
-            history and any unused applications from your Propel account. It can&rsquo;t be undone. Files saved in the
-            Propel extension stay on this device until you remove the extension from Chrome.
-          </p>
-          <DeleteAccount />
-        </details>
+      <section aria-labelledby="account-support" className="mt-12 border-t border-ink-600 pt-6">
+        <h2 id="account-support" className="font-display text-lg font-semibold text-cream">Account support</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-mist">
+          For billing questions or to request account deletion,{" "}
+          <a href={`mailto:${site.email}`} className="font-semibold text-iris-700 underline underline-offset-4">email Propel support</a>.
+          For deletion requests, write from the address on your Propel account.
+        </p>
       </section>
-
-      <p className="mt-12 text-[13px] text-fog">
-        Questions about billing? Email <a className="text-iris-300 underline-offset-4 hover:underline" href={`mailto:${site.email}`}>{site.email}</a>.
-      </p>
     </main>
   );
 }

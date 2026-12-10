@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "October 10, 2026";
+const UPDATED = "December 10, 2026";
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="mt-10">
@@ -166,7 +166,7 @@ export default function Privacy() {
           <li>Pause or stop tasks and turn auto-submit off in Settings.</li>
           <li>Remove the standalone Propel extension from <span className="font-mono text-cream">chrome://extensions</span> to stop its browser access.</li>
           <li>For the legacy Mac app, leave automatic sign-in and account creation off, disconnect Gmail, or remove Propel Bridge and uninstall the Mac app.</li>
-          <li>Delete your Propel account from your <a href="/account" className="text-iris-300 underline underline-offset-4 hover:text-cream">account page</a>. Local files remain until you remove them from your device.</li>
+          <li>To request account deletion, <a href={`mailto:${site.email}`} className="text-iris-300 underline underline-offset-4 hover:text-cream">email Propel support</a> from your account&rsquo;s address. Local files remain until you remove them from your device.</li>
           <li>To get a copy of the data in your Propel account, email us from your account&rsquo;s address.</li>
         </List>
       </Section>
