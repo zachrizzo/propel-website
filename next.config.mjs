@@ -37,6 +37,19 @@ const securityHeaders = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  async redirects() {
+    return [
+      // The propeljobagent.vercel.app alias once served a pre-launch copy of
+      // the site and still shows up in search results with "coming soon"
+      // copy. Send every page on that host to the canonical domain.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "propeljobagent.vercel.app" }],
+        destination: "https://propeljobagent.com/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
