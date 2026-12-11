@@ -16,7 +16,7 @@ export type PublicPlan = {
 
 type Row = {
   plan_key: string; display_name: string; billing_kind: string; monthly_attempt_cap: number | null;
-  amount_cents: number; currency: string | null; interval: string | null; byo_ai: boolean;
+  amount_cents: number; currency: string | null; interval: string | null;
 };
 
 export type Catalog = {
@@ -27,7 +27,7 @@ export type Catalog = {
 };
 
 export async function getCatalog(): Promise<Catalog> {
-  const url = `${supabaseUrl}/rest/v1/plans?active=eq.true&order=sort_order&select=plan_key,display_name,billing_kind,monthly_attempt_cap,amount_cents,currency,interval,byo_ai`;
+  const url = `${supabaseUrl}/rest/v1/plans?active=eq.true&order=sort_order&select=plan_key,display_name,billing_kind,monthly_attempt_cap,amount_cents,currency,interval`;
   const response = await fetch(url, { headers: { apikey: supabasePublishableKey }, next: { revalidate: 3600 } });
   // A failed read fails the build (or keeps the last good page on revalidation)
   // rather than publishing prices that might be wrong.
@@ -41,13 +41,13 @@ export async function getCatalog(): Promise<Catalog> {
     amountCents: row.amount_cents,
     currency: row.currency ?? "usd",
     interval: row.interval,
-    byoAi: row.byo_ai,
   }));
+  const publicTierKeys = new Set(["free", "starter", "pro", "power"]);
   return {
-    // Bring-your-own-model plans are a developer option, not a public tier.
-    tiers: plans.filter((plan) => (plan.kind === "free" || plan.kind === "subscription") && !plan.byoAi)
+    // Unknown or developer-only plans must not appear on the public site.
+    tiers: plans.filter((plan) => publicTierKeys.has(plan.key) && (plan.kind === "free" || plan.kind === "subscription"))
       .sort((a, b) => a.amountCents - b.amountCents),
-    extra: plans.find((plan) => plan.kind === "prepaid_credit") ?? null,
+    extra: plans.find((plan) => plan.key === "extra_attempt" && plan.kind === "prepaid_credit") ?? null,
   };
 }
 
