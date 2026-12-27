@@ -12,8 +12,8 @@ export const metadata = publicPageMetadata({
 
 const UPDATED = "December 27, 2026";
 
-const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <section className="mt-10">
+const Section = ({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) => (
+  <section id={id} className="mt-10 scroll-mt-6">
     <h2 className="font-display text-xl font-semibold text-cream">{title}</h2>
     <div className="mt-3 space-y-3 text-[15px] leading-relaxed text-mist">{children}</div>
   </section>
@@ -119,7 +119,7 @@ export default function Privacy() {
         <p>We don&rsquo;t use your data to train AI models.</p>
       </Section>
 
-      <Section title="Chrome extension: Gmail (optional)">
+      <Section id="gmail" title="Chrome extension: Gmail (optional)">
         <p>Signing in to Propel with Google is separate from connecting Gmail. You can use Propel without connecting Gmail and enter application codes yourself.</p>
         <p><Strong>Gmail codes in the new panel.</Strong> When you connect Gmail, Google grants read access to your whole mailbox. This connection cannot send, edit or delete email. Propel checks that the Gmail address matches your applicant account. When an application asks for an emailed code, Propel searches recent messages and checks the sender, recipient, subject, employer and time.</p>
         <p>If one message matches, Propel sends its subject and body text, including the code, to Meta&rsquo;s Muse model. Muse identifies the code for that application. It receives no mailbox access or attachments. The application site receives the code when Propel enters it. Connecting Gmail turns on automatic code entry. Under Profile → Gmail codes, you can turn off automatic lookup and approve each lookup separately.</p>
