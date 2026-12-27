@@ -1,6 +1,3 @@
-// The account's plan and usage, as the get_entitlement RPC reports them, and the
-// plan catalog. The shapes follow the Propel Supabase project.
-
 export type Entitlement = {
   planKey: string;
   displayName: string;
@@ -9,10 +6,8 @@ export type Entitlement = {
   cancelAtPeriodEnd: boolean;
   /** null when the plan has no monthly cap. */
   includedAttempts: number | null;
-  usedAttempts: number;
-  remainingIncludedAttempts: number | null;
+  usedAttempts: number | null;
   extraCredits: number;
-  canApply: boolean;
   currentPeriodEnd: string | null;
   hasStripeCustomer: boolean;
   hasSubscription: boolean;
@@ -34,26 +29,6 @@ const record = (value: unknown): Record<string, unknown> =>
 const text = (value: unknown, fallback = ""): string => (typeof value === "string" ? value : fallback);
 const count = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
-
-export function toEntitlement(value: unknown): Entitlement {
-  const rec = record(value);
-  // An included count of -1 means uncapped.
-  const included = count(rec.includedAttempts);
-  return {
-    planKey: text(rec.planKey, "free"),
-    displayName: text(rec.displayName, "Free"),
-    subscriptionStatus: text(rec.subscriptionStatus, "none"),
-    cancelAtPeriodEnd: rec.cancelAtPeriodEnd === true,
-    includedAttempts: included === null || included < 0 ? null : included,
-    usedAttempts: count(rec.usedAttempts) ?? 0,
-    remainingIncludedAttempts: count(rec.remainingIncludedAttempts),
-    extraCredits: count(rec.extraCredits) ?? 0,
-    canApply: rec.canApply === true,
-    currentPeriodEnd: text(rec.currentPeriodResetAt) || text(rec.currentPeriodEnd) || null,
-    hasStripeCustomer: Boolean(text(rec.stripeCustomerId)),
-    hasSubscription: Boolean(text(rec.stripeSubscriptionId)),
-  };
-}
 
 export function toPlan(value: unknown): Plan {
   const rec = record(value);

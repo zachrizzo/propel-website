@@ -1,15 +1,16 @@
-import type { Metadata } from "next";
+import { jsonLd } from "@/lib/json-ld";
+import { publicPageMetadata } from "@/lib/seo";
 import Logo from "@/components/Logo";
 import { site } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata = publicPageMetadata({
   title: "Privacy Policy",
   description:
     "What Propel collects, what stays on your computer, what is stored in your Propel account, what is sent to AI models, and the choices you have.",
-  alternates: { canonical: "/privacy" },
-};
+  path: "/privacy",
+});
 
-const UPDATED = "December 10, 2026";
+const UPDATED = "December 27, 2026";
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="mt-10">
@@ -27,6 +28,11 @@ const Strong = ({ children }: { children: React.ReactNode }) => <strong classNam
 export default function Privacy() {
   return (
     <main className="relative mx-auto max-w-3xl px-5 py-16">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({
+        "@context": "https://schema.org", "@type": "WebPage", name: "Privacy Policy",
+        url: site.url + "/privacy", description: metadata.description,
+        isPartOf: { "@type": "WebSite", name: site.productName, url: site.url },
+      }) }}/>
       <a href="/" className="inline-block">
         <Logo />
       </a>
@@ -43,7 +49,7 @@ export default function Privacy() {
       <Section title="Propel Chrome extension">
         <p>The standalone extension reads form labels, choices, surrounding page text, and current field values on pages you choose to work on. It uses information you provide, saved answers, and documents to complete the task. Your Propel sign-in session, local task records, and an upload queue are stored in Chrome. Saved information, documents, and task history are also synchronized to your account on Propel&rsquo;s Supabase service. Offline changes wait on your device until synchronization succeeds.</p>
         <p>Relevant page content, document text, saved-answer values, and supporting information may be sent through Propel&rsquo;s authenticated model service to OpenAI, Jev, or Meta, depending on the task, for retrieval, drafting, and browser planning. When visual understanding is needed, a screenshot of the visible task tab may be sent to OpenAI. Screenshots may include personal information and values visible on the page. The document you select may also be attached to the employer&rsquo;s form. Employer browser-session cookies and credentials remain in the browser; credential headers and secret fields are excluded from task transcripts.</p>
-        <p>Auto-submit is on by default. Turn it off in Settings to review each application and submit it yourself. Service providers may retain data under their own policies. Questions about your data: zachcilwa@gmail.com.</p>
+        <p>Auto-submit is on by default in Chrome Web Store version 2.7.9. Turn it off in Settings to review each application and submit it yourself. The new panel preview uses a Review before sending setting that starts on for new profiles. Service providers may retain data under their own policies. Questions about your data: zachcilwa@gmail.com.</p>
       </Section>
 
       <Section title="Extension permissions">
@@ -170,7 +176,7 @@ export default function Privacy() {
         <List>
           <li>Inspect and correct saved information, change where it may be reused, or stop using it under Saved information.</li>
           <li>Stop using a document while retaining its original, or select Delete file to remove the stored original. Offline deletions wait to synchronize.</li>
-          <li>Pause or stop tasks and turn auto-submit off in Settings.</li>
+          <li>Pause or stop tasks and check the sending preference in your version of Propel.</li>
           <li>Remove the standalone Propel extension from <span className="font-mono text-cream">chrome://extensions</span> to stop its browser access.</li>
           <li>Disconnect Gmail in the Chrome extension or remove its access in your Google Account.</li>
           <li>For the legacy Mac app, leave automatic sign-in and account creation off, disconnect Gmail, or remove Propel Bridge and uninstall the Mac app.</li>

@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { PortalHeader } from "@/components/account/PortalHeader";
 import { BuyExtraApplications, ChoosePlan, ManageBilling } from "@/components/account/AccountActions";
-import { replaceResume } from "./resume/actions";
-import { DEFAULT_RESUME_RECORD } from "@/lib/resume-records";
-import { Notice, primaryButton } from "@/components/account/ui";
-import { LIVE_SUBSCRIPTION, PLAN_COLUMNS, price, toEntitlement, toPlan, type Entitlement, type Plan } from "@/lib/account";
+import { Upload } from "./resume/Upload";
+import { ProfileForm } from "./ProfileForm";
+import { billing } from "@/lib/billing";
+import { Notice } from "@/components/account/ui";
+import { price, type Entitlement, type Plan } from "@/lib/account";
 import { site } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
@@ -28,8 +29,7 @@ const ENDING = { label: "Ending", className: "border-amber-400/35 bg-amber-500/1
 function formatDate(value: string | null): string | null {
   if (!value) return null;
   const date = new Date(value);
-  // Billing periods start and end at midnight UTC.
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
 /** A catalog description that only restates the monthly cap adds nothing to the cap line. */
@@ -43,89 +43,60 @@ function capText(plan: Plan): string {
 
 function Usage({ entitlement }: { entitlement: Entitlement }) {
   const resets = formatDate(entitlement.currentPeriodEnd);
-  if (entitlement.includedAttempts === null) {
-    return <p className="mt-5 text-[15px] text-mist">Uncapped applications on this plan.</p>;
-  }
-  const used = Math.min(entitlement.usedAttempts, entitlement.includedAttempts);
-  const percent = entitlement.includedAttempts ? Math.round((used / entitlement.includedAttempts) * 100) : 100;
-  return (
-    <div className="mt-5">
-      <div className="flex items-baseline justify-between gap-4 text-[14px]">
-        <span className="text-cream">
-          <strong className="font-display text-[22px] font-bold">{entitlement.usedAttempts}</strong>
-          <span className="text-mist"> of {entitlement.includedAttempts} applications used</span>
-        </span>
-        {resets ? <span className="text-[13px] text-fog">Resets {resets}</span> : null}
-      </div>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-ink-600" role="progressbar" aria-valuenow={used} aria-valuemin={0} aria-valuemax={entitlement.includedAttempts} aria-label="Applications used this period">
-        <div className={`h-full rounded-full ${percent >= 100 ? "bg-amber-400" : "bg-gradient-to-r from-iris-600 to-iris-400"}`} style={{ width: `${percent}%` }} />
-      </div>
-      {entitlement.extraCredits > 0 ? (
-        <p className="mt-3 text-[13.5px] text-mist">
-          Plus <strong className="text-cream">{entitlement.extraCredits}</strong> extra {entitlement.extraCredits === 1 ? "application" : "applications"} for when these run out.
-        </p>
-      ) : null}
-      {!entitlement.canApply ? (
-        <div className="mt-4">
-          <Notice tone="info">You&rsquo;ve used this period&rsquo;s applications. Upgrade or <a className="underline underline-offset-4" href="#extra-applications">buy extra applications</a> to keep going.</Notice>
-        </div>
-      ) : null}
-    </div>
-  );
+  const { includedAttempts: cap, usedAttempts: used, extraCredits: extra } = entitlement;
+  const percent = cap && used !== null ? Math.min(100, Math.round(used / cap * 100)) : 0;
+  return <div className="mt-5 space-y-3 text-sm text-mist">
+    {used !== null ? <p><strong className="text-xl text-cream">{used}</strong> {cap !== null && "of " + cap} applications used</p> :
+      <p>{cap === null ? "Unlimited applications" : cap + " applications a month"}. No usage recorded for this period.</p>}
+    {cap !== null && cap > 0 && used !== null && (
+      <progress aria-label="Applications used" className="plan-progress h-2 w-full overflow-hidden rounded-full" value={percent} max={100}/>
+    )}
+    {resets && !entitlement.cancelAtPeriodEnd && <p>Current period ends {resets}</p>}
+    {extra > 0 && <p><strong>{extra}</strong> extra {extra === 1 ? "application" : "applications"} available</p>}
+  </div>;
 }
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ password?: string; from?: string; resume?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ password?: string; from?: string; resume?: string; profile?: string }> }) {
   const query = await searchParams;
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/login?next=/account");
 
-  const [entitlementResult, resumeSelection, plansResult] = await Promise.all([
-    supabase.rpc("get_entitlement"),
-    supabase.from("agent_records").select("payload,deleted,revision").eq("user_id", auth.user.id).eq("record_id", DEFAULT_RESUME_RECORD).maybeSingle(),
-    supabase.from("plans").select(PLAN_COLUMNS).eq("active", true).eq("byo_ai", false).order("sort_order"),
+  const [{ entitlement, plans }, profile, sites] = await Promise.all([
+    billing(supabase, auth.user.id),
+    supabase.from("profiles").select("details,ask_first,resume_name,updated_at").eq("user_id", auth.user.id).maybeSingle(),
+    supabase.from("site_accounts").select("site,username").eq("user_id", auth.user.id).order("site"),
   ]);
-  const artifactId = resumeSelection.data?.deleted ? null : resumeSelection.data?.payload?.artifactId;
-  const resumeDocument = typeof artifactId === "string" && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(artifactId)
-    ? await supabase.from("agent_records").select("payload").eq("user_id", auth.user.id)
-        .eq("record_id", "document:" + artifactId).eq("deleted", false).maybeSingle() : null;
-  const resumeName = typeof resumeDocument?.data?.payload?.name === "string" && resumeDocument.data.payload.reuseDisabled !== true
-    ? resumeDocument.data.payload.name : null;
-  const resumeNotices: Record<string, string> = {
-    saved: "Resume saved. It will sync to the extension with the same account. Applications already in progress keep their original file.",
-    invalid: "Choose a PDF, Word, or text file between 1 byte and 256 KB.",
-    changed: "Your resume changed elsewhere. Check the current file and try again.",
-    unavailable: "We couldn’t save the resume. Refresh and try again.",
-  };
-  const resumeNotice = query.resume && Object.hasOwn(resumeNotices, query.resume) ? resumeNotices[query.resume] : null;
-  const entitlement = entitlementResult.error ? null : toEntitlement(entitlementResult.data);
-  const plans = (plansResult.data ?? []).map(toPlan);
-  const subscriptionPlans = plans.filter((plan) => plan.billingKind === "subscription");
-  const extraPlan = entitlement ? plans.find((plan) => plan.billingKind === "prepaid_credit") : undefined;
+  const revision = profile.data?.updated_at ?? "";
   // A live subscription changes plan in the Stripe portal, so nobody ends up paying for two.
-  const subscribed = Boolean(entitlement && entitlement.hasSubscription && LIVE_SUBSCRIPTION.has(entitlement.subscriptionStatus));
-  const ending = subscribed && entitlement?.cancelAtPeriodEnd === true;
+  const subscribed = Boolean(entitlement?.hasSubscription);
+  // A delayed renewal update can leave the previous period marked active.
+  const stale = subscribed && !!entitlement?.currentPeriodEnd && Date.parse(entitlement.currentPeriodEnd) <= Date.now();
+  const subscriptionPlans = stale ? [] : plans.filter((plan) => plan.billingKind === "subscription");
+  const extraPlan = entitlement && !stale ? plans.find((plan) => plan.billingKind === "prepaid_credit") : undefined;
+  const ending = subscribed && !stale && entitlement?.cancelAtPeriodEnd === true;
   const switchable = subscribed && entitlement?.subscriptionStatus === "active" && !ending;
   const ends = formatDate(entitlement?.currentPeriodEnd ?? null);
-  const status = ending ? ENDING : STATUS[entitlement?.subscriptionStatus ?? "none"];
+  const status = stale ? null : ending ? ENDING : STATUS[entitlement?.subscriptionStatus ?? "none"];
 
   return (
     <main className="relative mx-auto max-w-5xl px-4 pb-20 pt-5 sm:px-6 sm:pt-7">
       <PortalHeader email={auth.user.email} current="account" />
       <div className="my-8 grid gap-4 sm:my-10 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-iris-700">Workspace settings</p>
-          <h1 className="font-display text-4xl font-bold tracking-tight text-cream sm:text-5xl">Your account</h1>
-          <p className="mt-2 text-sm leading-relaxed text-mist sm:text-base">Manage your plan, resume, and billing in one place.</p>
+          <h1 className="font-display text-4xl font-bold tracking-tight text-cream sm:text-4xl">Your account</h1>
+          <p className="mt-2 text-sm leading-relaxed text-mist sm:text-base">Manage the profile, resume, and plan you use with Propel.</p>
         </div>
         {auth.user.email ? <p className="break-all rounded-xl border border-ink-600 bg-white px-4 py-2.5 text-sm font-medium text-mist sm:max-w-xs lg:hidden">{auth.user.email}</p> : null}
       </div>
 
-      {query.password === "updated" ? <div className="mt-6"><Notice tone="success">{query.from === "extension" ? "Password updated. Open the Propel side panel and sign in with your new password." : "Your password was updated."}</Notice></div> : null}
+      {query.password === "updated" ? <div className="mt-6"><Notice tone="success">{query.from === "extension" ? "Password updated. Return to the Propel side panel." : "Your password was updated."}</Notice></div> : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
-      <section aria-labelledby="plan-section-title" className="rounded-2xl border border-ink-600 bg-gradient-to-br from-white to-[#edf5ff] p-5 shadow-sm sm:p-6">
-        <h2 id="plan-section-title" className="mb-4 text-xs font-bold uppercase tracking-[0.12em] text-iris-700">Plan and usage</h2>
+      <section aria-labelledby="plan-section-title" className="portal-card relative overflow-hidden bg-gradient-to-br from-white to-[#e5f1ff] p-5 sm:p-6">
+        <img src="/flight.svg" alt="" className="pointer-events-none absolute bottom-0 right-0 w-3/4"/>
+        <div className="relative pb-16">
+        <h2 id="plan-section-title" className="mb-4 text-xl font-bold tracking-tight text-cream">Plan and usage</h2>
         {entitlement ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -145,43 +116,51 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                 <Notice tone="info">Your {entitlement.displayName} plan is cancelled and ends{ends ? ` ${ends}` : " at the end of this period"}. Open Manage billing to keep it.</Notice>
               </div>
             ) : null}
-            <Usage entitlement={entitlement} />
+            {stale ? (
+              <div className="mt-5">
+                <Notice tone="info">
+                  The last recorded billing period ended {ends}. Current usage is unavailable.{" "}
+                  {entitlement.hasStripeCustomer ? "Open Manage billing to check your plan." : `Contact ${site.email} to check your plan.`}
+                </Notice>
+              </div>
+            ) : <Usage entitlement={entitlement} />}
           </>
         ) : (
           <Notice tone="error">We couldn&rsquo;t load your plan just now. Refresh the page, or email {site.email} if it keeps happening.</Notice>
         )}
+        </div>
       </section>
-
-      <section id="resume" aria-labelledby="resume-title" className="scroll-mt-8 rounded-2xl border border-ink-600 bg-white p-5 shadow-sm sm:p-6">
-        <h2 id="resume-title" className="font-display text-xl font-bold text-cream">Your resume</h2>
-        {resumeSelection.error || resumeDocument?.error ? <Notice tone="error">We couldn’t read your resume settings. Refresh and try again.</Notice> : (
-          <form action={replaceResume} className="mt-3 grid gap-3">
-            <input type="hidden" name="revision" value={resumeSelection.data?.revision ?? 0} />
-            <div className="flex min-w-0 items-center gap-3 rounded-xl border border-ink-600 bg-ink px-3 py-2.5">
-              <svg aria-hidden="true" className="h-5 w-5 shrink-0 text-iris-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h6" /></svg>
-              <p className="min-w-0 break-words text-sm font-medium text-mist">{resumeName ?? "No resume uploaded yet."}</p>
-            </div>
-            {resumeNotice ? <Notice tone={query.resume === "saved" ? "success" : "error"}>{resumeNotice}</Notice> : null}
-            <label htmlFor="resume-file" className="text-sm font-semibold text-cream">Choose a resume file</label>
-            <input id="resume-file" name="resume" type="file" accept=".pdf,.doc,.docx,.txt" aria-describedby="resume-help" required className="w-full min-w-0 rounded-xl border border-ink-600 bg-white p-2 text-sm text-mist file:mr-3 file:rounded-lg file:border-0 file:bg-[#e9f3ff] file:px-3 file:py-2 file:text-sm file:font-semibold file:text-iris-700 hover:file:bg-[#dbeaff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-iris-700" />
-            <p id="resume-help" className="text-[13px] text-fog">PDF, Word, or text. Up to 256 KB.</p>
-            <button type="submit" className={`${primaryButton} w-fit`}>
-              {resumeName ? "Change resume" : "Upload resume"}
-            </button>
-          </form>
-        )}
+      <section id="resume" className="portal-card p-5 sm:p-6">
+        <h2 className="mb-3 text-xl font-bold tracking-tight text-cream">Your resume</h2>
+        {query.resume === "saved" && <Notice tone="success">Resume saved. The extension loads your new resume at the next sign-in.</Notice>}
+        {profile.error ? <Notice tone="error">Couldn’t read your resume. Refresh to try again.</Notice> :
+          <Upload name={profile.data?.resume_name} revision={revision}/>}
       </section>
-
       </div>
 
+      <section id="profile" className="portal-card mt-5 p-5 sm:p-6">
+        <h2 className="mb-4 text-xl font-bold tracking-tight text-cream">Application profile</h2>
+        {profile.error ? <Notice tone="error">Couldn’t read your profile. Refresh to try again.</Notice> :
+          <ProfileForm key={revision} details={profile.data?.details ?? {}} askFirst={profile.data?.ask_first ?? true} revision={revision} notice={query.profile}/>}
+      </section>
+
+      {sites.error ? <Notice tone="error">Couldn’t read your job site accounts.</Notice> :
+        sites.data.length > 0 && <details className="portal-card mt-5 p-5 sm:p-6">
+          <summary className="cursor-pointer text-lg font-semibold text-cream">Job site accounts ({sites.data.length})</summary>
+          <p className="my-3 text-sm text-mist">Manage passwords in the Propel extension on your computer.</p>
+          <ul className="divide-y divide-ink-600">
+            {sites.data.map(({ site, username }) => <li key={site} className="flex flex-wrap justify-between gap-2 break-all py-2 text-sm"><strong>{site}</strong>{username}</li>)}
+          </ul>
+        </details>}
+
       {entitlement && subscriptionPlans.length ? (
-        <section className="mt-12">
+        <section id="plans" className="mt-12">
           <h2 className="font-display text-2xl font-bold text-cream">{subscribed ? "Change plan" : "Explore plans"}</h2>
           <p className="mt-1.5 text-[14px] text-mist">
             An application counts once Propel starts filling in its form. Skipped and mismatched jobs are free, and so is one that stops before Propel enters anything.
           </p>
           {subscribed ? <p className="mt-2 text-[13px] text-mist">
-            Stripe shows the change before you confirm. Upgrades charge a prorated difference now and raise this period&rsquo;s total application limit; used applications still count. Downgrades take effect at renewal, with your current limit until then and no immediate refund.
+            Stripe shows the change before you confirm. Upgrades charge a prorated difference now and raise this period&rsquo;s total application limit. Used applications still count. Downgrades take effect at renewal, with your current limit until then and no immediate refund.
           </p> : null}
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {subscriptionPlans.map((plan) => {
@@ -218,6 +197,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       ) : null}
 
       <section aria-labelledby="account-support" className="mt-12 border-t border-ink-600 pt-6">
+        <a href="/account/password" className="mb-5 inline-block text-sm font-semibold text-iris-700">Change password</a>
         <h2 id="account-support" className="font-display text-lg font-semibold text-cream">Account support</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-mist">
           For billing questions or to request account deletion,{" "}

@@ -1,68 +1,40 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { PortalHeader } from "@/components/account/PortalHeader";
 import { Notice } from "@/components/account/ui";
 import { createClient } from "@/lib/supabase/server";
-import { displayQuestion, newestAnswers, readAnswers, type Answer } from "@/lib/saved-answers";
-import { answerRows } from "@/lib/saved-answers-server";
-import { addAnswer } from "./actions";
-import { AnswerEditor, AnswerSearch, SaveAnswer } from "./controls";
+import { isCredentialQuestion } from "@/lib/saved-answers";
+import { Library } from "./controls";
 
-export const metadata: Metadata = { title: "Saved answers", robots: { index: false, follow: false } };
-export const dynamic = "force-dynamic";
-
-const messages: Record<string, string> = {
-  saved: "Answer saved. The extension will pick up the change when it syncs.",
-  stopped: "Propel will stop using this answer after its next sync. It was not deleted.",
-  unchanged: "There were no changes to save.",
-  changed: "The update could not be confirmed. Refresh to see the latest answers and try again.",
-  invalid: "Enter a valid question and answer. Do not save passwords, security answers, or codes here.",
-  duplicate: "An answer for that question already exists. Edit it below.",
+export const metadata = { title: "Saved answers", robots: { index: false, follow: false } };
+const notices = {
+  saved: "Answer saved. The extension panel may show the previous list until your next sign-in.",
+  removed: "Answer removed. The extension panel may show the previous list until your next sign-in.",
+  changed: "This answer changed elsewhere. Review it before trying again.",
+  error: "Couldn’t save your change. Try again.", duplicate: "This question already has an answer. Edit it below.",
+  invalid: "Enter a question and an answer. Keep credentials and security codes out of saved answers.",
 };
-const field = "w-full rounded-lg border border-ink-600 bg-white px-3 py-2 text-sm text-cream";
-const primary = "rounded-lg bg-iris-700 px-4 py-2 text-sm font-semibold text-white hover:bg-iris-800";
-
-function AnswerCard({ answer }: { answer: Answer }) {
-  const scope = answer.scope === "page" ? "Only the job it came from" : answer.scope === "site" ? "Only its original site" : "All applications";
-  return <details className="rounded-xl border border-ink-600 bg-white p-4">
-    <summary className="cursor-pointer break-words text-sm font-semibold text-cream">
-      {displayQuestion(answer.question)} {answer.conflict && <span className="ml-2 text-amber-700">Review conflict</span>}
-    </summary>
-    {answer.sourceUrl && <p className="mt-3 text-sm text-mist">Learned on {new URL(answer.sourceUrl).hostname}</p>}
-    {answer.conflict && <p className="mt-3 text-sm text-amber-700">This answer changed in two places. Edit it or keep the current answer to resolve the conflict.</p>}
-    <AnswerEditor key={`${answer.sourceRevision}:${answer.control?.revision ?? 0}`}
-      id={answer.id} sourceRevision={answer.sourceRevision} controlRevision={answer.control?.revision ?? 0}
-      savedValue={answer.value} savedScopeLabel={scope} conflict={answer.conflict}
-      canApplyToAll={answer.scope !== "account"} canLimitToJob={Boolean(answer.sourceUrl && answer.scope !== "page")} />
-  </details>;
-}
 
 export default async function SavedAnswers({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   const { notice } = await searchParams;
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=%2Faccount%2Fsaved-answers");
-
-  let answers: Answer[] | null = null;
-  try { answers = newestAnswers(readAnswers(await answerRows(supabase, user.id))); } catch { /* Show a retry state, not an empty list. */ }
-  return <main className="relative mx-auto max-w-5xl px-4 pb-16 pt-5 sm:px-6 sm:pt-7">
+  const db = await createClient();
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) redirect("/login?next=/account/saved-answers");
+  const answers = [];
+  let failed = false;
+  for (let start = 0; ; start += 500) {
+    const { data, error } = await db.from("answers").select("question,answer,updated_at")
+      .eq("user_id", user.id).order("updated_at", { ascending: false }).order("question").range(start, start + 499);
+    if (error) { failed = true; break; }
+    answers.push(...data.filter(row => !isCredentialQuestion(row.question)));
+    if (data.length < 500) break;
+  }
+  return <main className="mx-auto max-w-5xl space-y-5 px-4 pb-16 pt-5 sm:px-6 sm:pt-7">
     <PortalHeader email={user.email} current="answers" />
-    <h1 className="mt-8 font-display text-3xl font-bold tracking-tight text-cream">Saved answers</h1>
-    <p className="mb-6 mt-2 text-sm text-mist">Manage the answers Propel can reuse on your applications. Changes reach the extension when it syncs.</p>
-    {notice && Object.hasOwn(messages, notice) && <div className="mb-4"><Notice tone="info">{messages[notice]}</Notice></div>}
-    {answers === null ? <Notice tone="info">Saved answers couldn’t load. Reload the page to try again.</Notice> : <>
-      {answers.length ? <AnswerSearch entries={answers.map(answer => ({ id: answer.id,
-        search: [displayQuestion(answer.question), answer.question, answer.value, answer.sourceUrl ? new URL(answer.sourceUrl).hostname : ""].join(" "), node: <AnswerCard answer={answer} /> }))} /> :
-        <p className="rounded-xl border border-ink-600 p-4 text-sm text-mist">No answers have synced to this account yet.</p>}
-      <section className="mt-7 rounded-xl border border-ink-600 bg-white p-4">
-        <h2 className="font-display text-lg font-semibold text-cream">Add an answer</h2>
-        <p className="my-2 text-sm text-mist">Use a question you expect employers to ask. Don’t enter passwords or verification codes.</p>
-        <form action={addAnswer} className="grid gap-3">
-          <label className="grid gap-1 text-sm text-mist">Question<input className={field} name="question" required maxLength={512} /></label>
-          <label className="grid gap-1 text-sm text-mist">Your answer<textarea className={field} name="value" required rows={3} maxLength={8000} /></label>
-          <div><SaveAnswer className={primary}>Save answer</SaveAnswer></div>
-        </form>
-      </section>
-    </>}
+    <div className="pt-4">
+      <h1 className="text-4xl font-bold tracking-tight text-cream">Saved answers</h1>
+      <p className="mt-2 text-sm text-mist">Manage the answers Propel can reuse on future applications.</p>
+    </div>
+    {notice && Object.hasOwn(notices, notice) && <Notice tone={["saved","removed"].includes(notice) ? "success" : "error"}>{notices[notice as keyof typeof notices]}</Notice>}
+    {failed ? <Notice tone="error">Couldn’t read your answers. Refresh to try again.</Notice> : <Library key={notice} answers={answers}/>}
   </main>;
 }

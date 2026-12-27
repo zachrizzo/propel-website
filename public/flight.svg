@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 344 106" fill="none">
+  <defs>
+
+    <linearGradient id="cloud" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="line">
+      <stop stop-color="#418cff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#3080ed"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#2284ff"/>
+      <stop offset=".85" stop-color="#03d5fd"/>
+      <stop offset="1" stop-color="#3ef7fa"/>
+    </linearGradient>
+    <linearGradient id="fold" x1=".34" y1="1" x2=".78" y2=".16">
+      <stop stop-color="#4221ec"/>
+      <stop offset=".53" stop-color="#1159ff"/>
+      <stop offset="1" stop-color="#0b9cff"/>
+    </linearGradient>
+    <linearGradient id="crease" x1=".25" y1=".9" x2=".7" y2="0">
+      <stop stop-color="#0033ba"/>
+      <stop offset="1" stop-color="#1462ef"/>
+    </linearGradient>
+  </defs>
+
+  <path fill="url(#cloud)" d="M10 81Q31 42 64 65C70 48 91 43 107 49C121 27 157 30 168 58C190 55 206 70 206 85H10Z"/>
+  <path fill="url(#cloud)" d="M243 89Q254 64 283 65C291 50 309 46 321 51Q336 54 338 89Z"/>
+  <path fill="url(#cloud)" opacity=".6" d="M98 25Q109 17 119 19C124 9 142 8 148 18Q162 18 168 25Z"/>
+  <path d="M100 46C132 40 147 67 186 53C220 41 193 20 183 32C170 48 212 76 258 52" stroke="url(#line)" stroke-width="1.45" stroke-dasharray="3 4" stroke-linecap="round"/>
+  <path fill="url(#wing)" d="M239 35Q237 34 240 33L316 12Q319 11 316 14L267 47Z"/>
+  <path fill="url(#crease)" d="M267 47L317 12L274 66Z"/>
+  <path fill="#162194" d="M278 50L274 66L290 54Z"/>
+  <path fill="url(#fold)" d="M278 50L317 12L300 67Q299 69 297 67Z"/>
+  <path d="M239 34L316 12L279 50" stroke="#ddfaff" stroke-width=".85" stroke-opacity=".72"/>
+</svg>

@@ -25,10 +25,8 @@ export const releaseDownloads = {
 export const site = {
   name: "Propel",
   productName: "Propel Job Agent",
-  tagline: "Never start another job application from scratch",
-  description:
-    // Search results show about 155 characters.
-    "Propel Job Agent prepares job applications in Chrome from your saved profile and answers, on LinkedIn, Indeed, company career sites and applicant tracking systems. Turn off auto-submit to review each application yourself.",
+  title: "AI Job Application Assistant for Chrome | Propel",
+  description: "Propel fills out multi-step job applications in Chrome, attaches your resume and reuses saved answers. Choose your jobs and review the forms before sending.",
   // The public custom domain is the canonical SEO identity for the site.
   url: siteUrl,
   // Website-owned download routes. They never send users directly to GitHub
@@ -36,7 +34,7 @@ export const site = {
   downloads: {
     mac: `${siteUrl}/download/mac`,
     windows: `${siteUrl}/download/windows`,
-    chrome: "https://chromewebstore.google.com/detail/propel-extension/imggbmnonbcnkfmdghfedfadijfjdfkj",
+    chrome: "https://chromewebstore.google.com/detail/propel-job-agent/imggbmnonbcnkfmdghfedfadijfjdfkj",
   },
   downloadAvailability: {
     mac: true,
@@ -47,64 +45,34 @@ export const site = {
     github: "https://github.com/zachrizzo/propel-releases",
   },
   email: "zachcilwa@gmail.com",
-  // What's next — kept in llms.txt so the roadmap remains documented without
-  // interrupting the homepage's current-product conversion path.
-  roadmap: [
-    {
-      title: "Resume tailoring",
-      body: "Propel rewrites and tailors your resume to each role automatically, so an application can lead with the experience that role is looking for.",
-    },
-    {
-      title: "Your LinkedIn presence, handled",
-      body: "Keep your profile current and publish posts that build your presence, without the busywork of doing it by hand.",
-    },
-    {
-      title: "Follow-ups, handled",
-      body: "Auto-draft and send polished follow-up emails on the jobs you've applied to, so the right message goes out at the right time.",
-    },
-  ],
-  // Shared FAQ — rendered on the page AND emitted as FAQPage structured data so
-  // search engines and AI assistants can answer questions about Propel directly.
   faq: [
     {
-      q: "What does Propel take off my plate?",
-      a: "Propel handles the repeat application work: filling from your saved profile and work history, attaching your resume and requested materials, reusing saved screening answers when they match, moving through multi-step forms, and keeping an application record. You choose the role. Auto-submit is on by default; turn it off in Settings to review and submit each application yourself.",
+      q: "How is Propel different from browser autofill?",
+      a: "Chrome can remember your name and address. Propel also reads the employer’s questions, uses your saved answers, attaches your resume, and moves between pages of the application. When it needs more information, it asks you in the side panel.",
     },
     {
-      q: "Which job sites does Propel work on?",
-      a: "Propel aims to work on every website where you apply: LinkedIn, Indeed, company career sites, and applicant tracking systems, all in your Chrome tab. Some sites and flows are still rough, and we are improving them. When Propel can't finish a flow, it hands the page back to you.",
+      q: "Can I review an application before it’s submitted?",
+      a: "Yes. Check the sending setting before starting. In Chrome Web Store version 2.7.9, turn off Auto-submit in Settings to review and submit the form yourself. In the new panel preview, Review before sending starts on for new profiles. You can ask for changes and review the updated draft.",
     },
     {
-      q: "Do I stay in control of what gets submitted?",
-      a: "Yes. You choose the role and the answers Propel uses, and Propel keeps the application visible in your browser so you can watch it work and step in whenever a page needs your judgment. Auto-submit is on by default, so Propel presses the final submit once the form is filled. Turn it off in Settings to review each application and submit it yourself.",
+      q: "Which job sites can I use with Propel?",
+      a: "Start from a job on LinkedIn, Indeed, or an employer’s careers page. The application might open in a separate hiring system such as Workday or Greenhouse. Forms vary, and some sign-ins, verification checks, or fields need your help.",
     },
     {
-      q: "What happens when Propel cannot complete a step?",
-      a: "It asks instead of guessing. A required question you haven't answered before, an email or login check, 2FA, a CAPTCHA or an unfamiliar form control pauses the run until you step in.",
+      q: "Can I apply to several jobs at once?",
+      a: "The new side panel preview accepts up to 50 job links at a time, one per line. You choose the openings. The limit is per batch, and your monthly plan is separate. If you don’t see Job links, start from an individual posting in Chrome.",
     },
     {
-      q: "Does Propel remember my answers?",
-      a: "Yes. Propel can save an answer to a screening question and reuse it when the same question appears in a later application. With auto-submit off, you can review the answer before the application is submitted.",
+      q: "What happens if Propel can’t confirm a submission?",
+      a: "In the new dashboard, Unconfirmed means the employer’s response was unclear. Check the employer’s site or your email before you try again. Already applied means the employer reported a previous application. Neither counts as a new submission in your history.",
     },
     {
-      q: "What does Propel do with my data?",
-      a: "Your profile and saved answers are stored in your Propel account. In the extension, a sign-in session and local task records are stored in Chrome. For requested AI planning, relevant application-page context is sent through Propel's authenticated Supabase service to OpenAI and Jev. When visual help is needed, a screenshot of the visible application tab may be sent to OpenAI; it may contain personal information visible on that page. The details are in the privacy policy at propeljobagent.com/privacy.",
-    },
-    {
-      q: "How do I get Propel?",
-      a: "Propel Job Agent is live on the Chrome Web Store. Add it to Chrome, sign in, save your profile, and you can start your first application.",
+      q: "What information does Propel use?",
+      a: "Propel uses your resume, profile, saved answers, and the job application page. Relevant content may go to AI providers to help fill the form. You can edit your profile and remove saved answers in your account.",
     },
     {
       q: "Is Propel free?",
-      a: "The Free plan includes a monthly allowance of applications. Paid plans add more; current prices are at propeljobagent.com/pricing.",
-    },
-    {
-      q: "How much time does it save?",
-      a: "It depends on the application. Propel removes the repeated typing, uploads, familiar questions, page-by-page clicking and record keeping that add up across a job search. Longer, multi-step forms save the most.",
-    },
-    {
-      q: "Is Propel affiliated with LinkedIn?",
-      a: "No. Propel is an independent product and is not affiliated with or endorsed by LinkedIn or any other job site.",
+      a: "Propel has a free plan. Paid plans give you more applications each month.",
     },
   ],
 } as const;

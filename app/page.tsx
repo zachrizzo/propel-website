@@ -1,4 +1,3 @@
-import Aurora from "@/components/Aurora";
 import Nav from "@/components/Nav";
 import HeroFlow from "@/components/HeroFlow";
 import DemoSection from "@/components/DemoSection";
@@ -12,476 +11,171 @@ import { jsonLd } from "@/lib/json-ld";
 // Prices come from the live plan catalog; the page is rebuilt hourly.
 export const revalidate = 3600;
 
-const MANUAL_WORK = [
-  "Retype your contact details and work history",
-  "Find and upload the same resume again",
-  "Re-answer familiar screening questions",
-  "Click through every page of a longer form",
-  "Rebuild the application in your own tracker",
-];
-
-const PROPEL_WORK = [
-  "Starts from your saved application profile",
-  "Attaches your resume and requested materials",
-  "Reuses saved answers when the question matches",
-  "Keeps moving through multi-step application forms",
-  "Submits the finished application, or hands it to you to review if auto-submit is off",
-  "Keeps a record of every application",
-];
-
-const FEATURES = [
-  {
-    t: "Fills your saved profile",
-    d: "Propel maps your contact details, work history, links, and other saved information into the application in front of you.",
-    i: "memory",
-  },
-  {
-    t: "Attaches your materials",
-    d: "It uploads your saved resume and can handle requested application materials instead of making you browse for the same files again.",
-    i: "file",
-  },
-  {
-    t: "Reuses screening answers",
-    d: "When a familiar question returns, Propel can use the answer you already saved rather than asking you to rewrite it.",
-    i: "spark",
-  },
-  {
-    t: "Works through multi-step forms",
-    d: "It can continue through the pages of a multi-step application and pauses when a step needs you.",
-    i: "layers",
-  },
-  {
-    t: "Keeps an application record",
-    d: "See what you applied to, when, and where without rebuilding a separate tracking spreadsheet.",
-    i: "chart",
-  },
-  {
-    t: "Asks instead of guessing",
-    d: "When a question needs you, or a page needs a login, 2FA or a CAPTCHA, Propel pauses and asks you.",
-    i: "check",
-  },
-];
-
-const COVERAGE = [
-  {
-    label: "Job boards",
-    title: "LinkedIn, Indeed and more",
-    body: "Propel works on the application in your tab, including LinkedIn Easy Apply and Indeed listings. When a listing opens a flow it can't finish, it hands the page back to you.",
-  },
-  {
-    label: "Career sites and ATS",
-    title: "Company sites and tracking systems",
-    body: "Propel aims to work on company career sites and applicant tracking systems like Workday, where job boards often send you to finish applying. Some flows are still rough and are being improved.",
-  },
-  {
-    label: "In your browser",
-    title: "Never a black box",
-    body: "Everything happens in your Chrome tab. You can watch Propel work, see what it filled and step in at any point.",
-  },
-];
-
-// Summarizes the privacy policy (/privacy); keep the two in step.
-const DATA_POINTS = [
-  {
-    title: "Where your data lives",
-    body: "Your saved information, original documents and extracted text, task history, and readable model inputs and outputs live in your Propel account on Supabase. Chrome keeps your sign-in session, local copies, and changes waiting to sync.",
-  },
-  {
-    title: "What the AI sees",
-    body: "For requested AI work, relevant page content, saved-answer values, and document text may be sent through Propel's authenticated service to OpenAI and Jev. Visual planning may also send a screenshot containing information visible on the page. Read the privacy policy for storage and provider details.",
-  },
-  {
-    title: "Your job-site accounts",
-    body: "Propel works in the browser you're already signed into. It never asks for your password for LinkedIn, Indeed or any other job site.",
-  },
-  {
-    title: "You stay in control",
-    body: "You can pause Propel at any point, and it stops to ask when a question needs you. Auto-submit is on by default; turn it off in Settings to review and submit each application yourself.",
-  },
-];
-
 const STEPS = [
   {
-    n: "01",
-    title: "Get Propel Job Agent",
-    body: "Add Propel Job Agent from the Chrome Web Store and sign in. It is free to start.",
+    title: "Save your answers once",
+    body: "Add your resume, contact details, and answers to common questions like when you can start.",
+    icon: "M5 4h14v16H5zM9 4V2h6v2M9 10h6M9 14h4",
   },
   {
-    n: "02",
-    title: "Save your profile once",
-    body: "Add your contact details, work history, resume, links and the screening answers you give most often.",
+    title: "Open a job you want",
+    body: "Start Propel in the Chrome side panel. It reads each page, fills in your work history, and attaches your resume.",
+    icon: "M9 15l6-6M10 6l2-2a5.66 5.66 0 0 1 8 8l-2 2M14 18l-2 2a5.66 5.66 0 0 1-8-8l2-2",
   },
   {
-    n: "03",
-    title: "Open a role you want",
-    body: "Start from LinkedIn, Indeed, a company career site or an applicant tracking system. Propel reads the live form, fills every step it can and attaches your resume.",
-  },
-  {
-    n: "04",
-    title: "Answer anything new",
-    body: "If a question needs you, Propel asks and remembers the answer for next time. With auto-submit off, you check the finished application and submit it yourself.",
+    title: "Check the details",
+    body: "Choose review mode before you start. Answer new questions as they come up, then check the form before it goes to the employer.",
+    icon: "M21 12a9 9 0 1 1-5-8M8 11l4 4 9-11",
   },
 ];
 
-function homepageJsonLd(faq: readonly { q: string; a: string }[]) {
+function homepageJsonLd(faq: readonly { q: string; a: string }[], catalog: Catalog) {
+  const org = { "@id": site.url + "/#org" };
   return {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "HowTo",
-      "@id": `${site.url}/#howto`,
-      name: "How to fill job applications with Propel on LinkedIn, Indeed, career sites and applicant tracking systems",
-      description:
-        "See how Propel Job Agent prepares applications in Chrome, from your saved profile and answers.",
-      step: STEPS.map((step, index) => ({
-        "@type": "HowToStep",
-        position: index + 1,
-        name: step.title,
-        text: step.body,
-      })),
-    },
-    {
-      "@type": "FAQPage",
-      "@id": `${site.url}/#faq`,
-      mainEntity: faq.map((item) => ({
-        "@type": "Question",
-        name: item.q,
-        acceptedAnswer: { "@type": "Answer", text: item.a },
-      })),
-    },
-  ],
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite", "@id": site.url + "/#website", name: site.productName,
+        alternateName: site.name, url: site.url, description: site.description, inLanguage: "en-US", publisher: org,
+      },
+      {
+        "@type": "Organization", ...org, name: site.name, url: site.url,
+        logo: site.url + "/propel.svg", sameAs: [site.social.github],
+      },
+      {
+        "@type": "SoftwareApplication", "@id": site.url + "/#extension", name: site.productName,
+        applicationCategory: "BrowserApplication", operatingSystem: "Chrome", url: site.url,
+        installUrl: site.downloads.chrome, sameAs: [site.downloads.chrome],
+        image: site.url + "/opengraph-image", description: site.description, publisher: org,
+        featureList: STEPS.map(step => step.body),
+        offers: catalog.tiers.map(plan => ({
+          "@type": "Offer", name: plan.name, url: site.url + "/pricing",
+          price: (plan.amountCents / 100).toFixed(2), priceCurrency: plan.currency.toUpperCase(),
+        })),
+      },
+      {
+        "@type": "HowTo", "@id": site.url + "/#how", name: "How to fill out a job application with Propel",
+        step: STEPS.map((step, index) => ({ "@type": "HowToStep", position: index + 1, name: step.title, text: step.body })),
+      },
+      {
+        "@type": "FAQPage", "@id": site.url + "/#faq",
+        mainEntity: faq.map(item => ({
+          "@type": "Question", name: item.q, acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      },
+    ],
   };
 }
 
 /** The FAQ, with the pricing answer written from the live catalog. */
 function faqWithPricing(catalog: Catalog) {
   const free = catalog.tiers.find((plan) => plan.kind === "free");
-  const paid = catalog.tiers.filter((plan) => plan.kind === "subscription");
+  const paid = catalog.tiers.find((plan) => plan.kind === "subscription");
   const answer = [
     free?.monthlyApplications ? `Yes. The Free plan includes ${free.monthlyApplications} applications a month.` : "Yes. Propel has a Free plan.",
-    paid.length ? `Paid plans add more: ${paid.map((plan) => `${plan.name} is ${formatPrice(plan)}/mo for ${plan.monthlyApplications} applications`).join(", ")}.` : "",
+    paid ? `Paid plans start at ${formatPrice(paid)} a month for ${paid.monthlyApplications} applications.` : "",
     "An application counts once Propel starts filling in its form.",
   ].filter(Boolean).join(" ");
   return site.faq
-    .filter((item) => !("homepage" in item && item.homepage === false))
     .map((item) => (item.q === "Is Propel free?" ? { q: item.q, a: answer } : item));
-}
-
-function FeatureIcon({ name }: { name: string }) {
-  const common = {
-    width: 22,
-    height: 22,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.7,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-  };
-  const paths: Record<string, React.JSX.Element> = {
-    memory: <><path d="M12 3a9 9 0 1 0 9 9" /><path d="M12 7v5l3 2" /></>,
-    file: <><path d="M14 3v5h5" /><path d="M6 3h8l5 5v13H6z" /><path d="M9 14h6M9 17h4" /></>,
-    spark: <><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" /></>,
-    layers: <><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5M3 16l9 5 9-5" /></>,
-    check: <><circle cx="12" cy="12" r="9" /><path d="m8.5 12 2.5 2.5 4.5-5" /></>,
-    chart: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
-  };
-  return <svg {...common}>{paths[name]}</svg>;
-}
-
-function ListIcon({ positive }: { positive: boolean }) {
-  return (
-    <span
-      className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${
-        positive ? "bg-emerald-400/15 text-emerald-700" : "bg-rose-400/10 text-rose-600"
-      }`}
-      aria-hidden
-    >
-      {positive ? (
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m5 12 4 4L19 6" />
-        </svg>
-      ) : (
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-          <path d="m7 7 10 10M17 7 7 17" />
-        </svg>
-      )}
-    </span>
-  );
 }
 
 export default async function Home() {
   const catalog = await getCatalog();
   const faq = faqWithPricing(catalog);
+  const allowance = catalog.tiers.find(plan => plan.kind === "free")?.monthlyApplications;
   return (
     <main id="top" className="relative overflow-x-clip">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd(homepageJsonLd(faq)) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(homepageJsonLd(faq, catalog)) }}
       />
       <Nav />
-
-      {/* ───────────────── HERO ───────────────── */}
-      <section className="relative px-5 pb-16 pt-32 sm:pt-40">
-        <Aurora />
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
-          <div className="min-w-0 text-center sm:text-left">
-            <Reveal immediate>
-              <span className="inline-flex items-center gap-2 rounded-full border border-iris-400/25 bg-iris-500/10 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-iris-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-iris-400" />
-                Propel Job Agent · Live on the Chrome Web Store
-              </span>
-            </Reveal>
-            <Reveal delay={0.06} immediate>
-              <h1 className="mt-6 font-display text-[44px] font-extrabold leading-[1.02] tracking-tight text-cream sm:text-6xl lg:text-[58px]">
-                Your job applications, <span className="text-gradient">prepared in Chrome.</span>
-              </h1>
-            </Reveal>
-            <Reveal delay={0.12} immediate>
-              <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-mist sm:mx-0">
-                Propel fills job applications in your Chrome tab using your saved details and answers, on LinkedIn, Indeed, company career sites and applicant tracking systems. Turn off auto-submit to review and submit each application yourself; when a flow needs you, Propel hands the page back.
-              </p>
-            </Reveal>
-            <Reveal delay={0.18} immediate>
-              <div className="mt-9 flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-                <a href={site.downloads.chrome} className="inline-flex items-center gap-2 rounded-full bg-cream px-7 py-3.5 font-display text-[15px] font-semibold text-ink transition-transform hover:scale-[1.03] active:scale-95">
-                  Get Propel Job Agent
-                </a>
-                <a href="#how" className="inline-flex items-center gap-2 px-2 py-3.5 font-display text-[14px] font-medium text-mist underline-offset-4 transition-colors hover:text-cream hover:underline">
-                  See how it works
-                </a>
-              </div>
-            </Reveal>
-          </div>
-
-          <Reveal delay={0.2} className="flex min-w-0 justify-center lg:justify-end" id="demo" immediate>
-            <div className="relative w-full max-w-[540px]">
-              <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-iris-500/10 blur-2xl" />
-              <HeroFlow />
-              <p className="mt-3 text-center text-[12px] text-fog">Illustration of the application workflow in Propel Job Agent.</p>
+      <section id="extension-only" className="sky">
+        <div className="site-wrap hero">
+          <div className="hero-copy">
+            <h1>Apply to jobs.{" "}<br/><em>Skip the retyping.</em></h1>
+            <p>Propel is an AI job application assistant for Chrome. It fills out multi-page forms, attaches your resume, and asks when it needs an answer from you.</p>
+            <div className="hero-actions">
+              <a className="action inline-flex" href={site.downloads.chrome}>
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden>
+                  <circle cx="12" cy="12" r="11" fill="white"/>
+                  <path fill="#ea4335" d="M2.47 6.5A11 11 0 0 1 22 7.4H12A4.6 4.6 0 0 0 8 14.3Z"/>
+                  <path fill="#fbbc04" d="M22 7.4A11 11 0 0 1 12 23l4-8.7A4.6 4.6 0 0 0 12 7.4Z"/>
+                  <path fill="#34a853" d="M12 23A11 11 0 0 1 2.47 6.5L8 14.3a4.6 4.6 0 0 0 8 0Z"/>
+                  <circle cx="12" cy="12" r="4.5" fill="#4285f4" stroke="white" strokeWidth="1.3"/>
+                </svg>
+                Add to Chrome
+              </a>
+              <a className="action watch inline-flex" href="#walkthrough">
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden><path d="M5 4q0-2 2-1l10 6q1.7 1 0 2L7 17q-2 1-2-1z"/></svg>
+                Watch demo
+              </a>
             </div>
-          </Reveal>
-        </div>
-
-        <Reveal delay={0.26} immediate>
-          <div className="mx-auto mt-16 flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 border-y border-iris-400/10 py-5 text-[14px] text-mist">
-            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-fog">Propel Job Agent for Chrome</span>
-            <span className="font-display font-semibold text-cream">LinkedIn</span>
-            <span className="font-display font-semibold text-cream">Indeed</span>
-            <span className="font-display font-semibold text-cream">Company career sites</span>
-            <span className="font-display font-semibold text-cream">Applicant tracking systems</span>
-            <span className="hidden h-4 w-px bg-iris-400/20 sm:block" />
-            <span>Turn off auto-submit to review first</span>
+            <small>{allowance ? allowance + " free applications each month" : "Free to start"} · <a href="#pricing" className="underline underline-offset-4">See plans</a></small>
           </div>
-        </Reveal>
+          <HeroFlow />
+        </div>
       </section>
 
+      <section id="coverage" className="coverage">
+        <div className="site-wrap">
+          <p>Where you apply</p>
+          <span className="linkedin">Linked<b>in</b></span>
+          <span className="indeed">indeed</span>
+          <span className="workday">workday</span>
+          <span className="greenhouse">greenhouse</span>
+          <span className="lever"><i/>lever</span>
+          <span className="ashby">Ashby</span>
+        </div>
+      </section>
+
+      <section className="site-wrap how" id="how">
+        <h2>How Propel fills out an application</h2>
+        <div className="grid gap-4 md:grid-cols-3" id="features">
+          {STEPS.map(step => (
+            <article key={step.title} className="portal-card p-6 sm:p-7">
+              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="rounded-xl bg-[#eaf3ff] p-2.5 text-iris-700"><path d={step.icon}/></svg>
+              <h3 className="mb-2 mt-5 text-xl font-semibold tracking-tight text-cream">{step.title}</h3>
+              <p className="text-[15px] leading-relaxed text-mist">{step.body}</p>
+            </article>
+          ))}
+        </div>
+        <p className="mt-7 text-center"><a className="font-semibold text-iris-700" href="/how-to-auto-apply-to-jobs">Set up your first application →</a></p>
+      </section>
+      <section id="difference" className="bg-white px-5 py-16 md:py-24">
+        <div className="mx-auto grid max-w-5xl items-center gap-10 md:grid-cols-2 md:gap-20">
+          <div>
+            <h2 className="text-3xl font-bold leading-tight tracking-tight text-cream sm:text-4xl">One answer, even when the wording changes.</h2>
+            <p className="mt-5 leading-relaxed text-mist">One employer asks about your notice period. Another asks how soon you can start. Propel recognizes when your saved answer fits both questions.</p>
+            <p className="mt-4 leading-relaxed text-mist">If a form needs an exact date you haven’t provided, Propel can ask you for it in the side panel.</p>
+            <a className="mt-6 inline-block font-semibold text-iris-700" href="/job-application-agent">Compare Propel with browser autofill →</a>
+          </div>
+          <div className="rounded-3xl border border-[#d7eaff] bg-gradient-to-br from-[#e2f1ff] to-[#efedff] p-5 sm:p-8">
+            <p className="mb-3 text-sm font-semibold text-iris-700">Example of a saved answer</p>
+            <div className="portal-card p-5">
+              <p className="font-semibold text-cream">What’s your notice period?</p>
+              <p className="mt-2 text-mist">Two weeks after accepting an offer.</p>
+            </div>
+            <div aria-hidden className="py-1 text-center text-xl text-iris-700">↓</div>
+            <div className="portal-card p-5">
+              <p className="font-semibold text-cream">How soon could you start?</p>
+              <p className="mt-3 rounded-xl border border-ink-600 px-3 py-2 text-mist">Two weeks after accepting an offer.</p>
+              <p className="mt-3 text-sm font-semibold text-emerald-700">✓ Filled from your saved answer</p>
+            </div>
+          </div>
+        </div>
+      </section>
       <DemoSection />
-
-      {/* ───────────────── PROPEL EXTENSION ───────────────── */}
-      <section id="extension-only" aria-labelledby="extension-only-heading" className="relative scroll-mt-20 px-5 py-12">
-        <div className="mx-auto max-w-6xl rounded-2xl border border-iris-400/25 bg-iris-500/10 p-7 sm:p-9">
-          <span className="font-mono text-[11px] uppercase tracking-widest text-iris-300">Propel Job Agent</span>
-          <h2 id="extension-only-heading" className="mt-3 font-display text-2xl font-semibold text-cream">
-            One extension for your application workflow
-          </h2>
-          <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-mist">
-            Propel Job Agent is live on the Chrome Web Store.
-          </p>
-          <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-mist">
-            Open a job application in Chrome and Propel&apos;s side panel goes to work. Propel fills the form from your
-            saved profile, attaches a resume file you select and asks you about anything unfamiliar. Auto-submit is on
-            by default; turn it off in Settings to review and submit the final application yourself. Some sites and
-            controls still need manual steps, and Propel hands the page back when it cannot finish.
-          </p>
-          <div className="mt-6">
-            <a href={site.downloads.chrome} className="inline-flex items-center gap-2 rounded-full bg-cream px-7 py-3.5 font-display text-[15px] font-semibold text-ink transition-transform hover:scale-[1.03] active:scale-95">
-              Add Propel Job Agent to Chrome
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* ───────────────── WHY PROPEL ───────────────── */}
-      <section id="why" className="relative px-5 py-24">
-        <div className="mx-auto max-w-6xl">
-          <Reveal>
-            <span className="font-mono text-[11px] uppercase tracking-widest text-iris-400">Why Propel</span>
-            <h2 className="mt-4 max-w-3xl font-display text-4xl font-bold tracking-tight text-cream sm:text-5xl balance">
-              The application changes. <span className="text-gradient">Your information doesn&apos;t.</span>
-            </h2>
-            <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-mist">
-              Applying to dozens of roles means typing the same facts into form after form. Propel carries
-              your profile, resume and answers forward, so your time goes into choosing where to apply.
-            </p>
-          </Reveal>
-          <div className="mt-12 grid gap-5 md:grid-cols-2">
-            <Reveal>
-              <div className="h-full rounded-2xl border border-iris-400/10 bg-ink-800/40 p-7">
-                <span className="font-mono text-[11px] uppercase tracking-widest text-rose-600">Every time, by hand</span>
-                <h3 className="mt-3 font-display text-2xl font-semibold text-cream">Start over on another form</h3>
-                <ul className="mt-6 space-y-3">
-                  {MANUAL_WORK.map((item) => (
-                    <li key={item} className="flex gap-3 text-[15px] leading-relaxed text-fog">
-                      <ListIcon positive={false} />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Reveal>
-            <Reveal>
-              <div className="ring-grad glass h-full rounded-2xl p-7">
-                <span className="font-mono text-[11px] uppercase tracking-widest text-emerald-700">With Propel</span>
-                <h3 className="mt-3 font-display text-2xl font-semibold text-cream">Pick up with your context ready</h3>
-                <ul className="mt-6 space-y-3">
-                  {PROPEL_WORK.map((item) => (
-                    <li key={item} className="flex gap-3 text-[15px] leading-relaxed text-mist">
-                      <ListIcon positive />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      {/* ───────────────── HOW IT WORKS ───────────────── */}
-      <section id="how" className="relative scroll-mt-20 px-5 py-24">
-        <div className="mx-auto max-w-6xl">
-          <Reveal>
-            <span className="font-mono text-[11px] uppercase tracking-widest text-iris-400">How it works</span>
-            <h2 className="mt-4 max-w-3xl font-display text-4xl font-bold tracking-tight text-cream sm:text-5xl balance">
-              From blank form to <span className="text-gradient">ready to submit.</span>
-            </h2>
-          </Reveal>
-          <ol className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map((step) => (
-              <li key={step.n}>
-                <Reveal className="h-full">
-                  <div className="relative h-full rounded-2xl border border-iris-400/10 bg-ink-800/50 p-6">
-                    <span className="relative grid h-9 w-9 place-items-center rounded-full border border-iris-400/30 bg-ink font-mono text-[13px] font-medium text-iris-300">
-                      {step.n}
-                    </span>
-                    <h3 className="mt-4 font-display text-xl font-semibold text-cream">{step.title}</h3>
-                    <p className="mt-2.5 text-[15px] leading-relaxed text-mist">{step.body}</p>
-                  </div>
-                </Reveal>
-              </li>
-            ))}
-          </ol>
-          <Reveal>
-            <p className="mt-7 text-[14px] text-fog">
-              Want the setup details?{" "}
-              <a href="/how-to-auto-apply-to-jobs" className="font-medium text-iris-300 underline-offset-4 hover:underline">
-                Read the auto-apply setup guide
-              </a>
-              .
-            </p>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ───────────────── FEATURES ───────────────── */}
-      <section id="features" className="relative scroll-mt-20 px-5 py-24">
-        <div className="mx-auto max-w-6xl">
-          <Reveal>
-            <span className="font-mono text-[11px] uppercase tracking-widest text-iris-400">Features</span>
-            <h2 className="mt-4 max-w-3xl font-display text-4xl font-bold tracking-tight text-cream sm:text-5xl balance">
-              Take the repeat work <span className="text-gradient">off your plate.</span>
-            </h2>
-          </Reveal>
-          <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map((feature) => (
-              <Reveal key={feature.t}>
-                <div className="group ring-grad glass h-full rounded-2xl p-6 transition-transform hover:-translate-y-1">
-                  <div className="grid h-11 w-11 place-items-center rounded-xl bg-iris-500/15 text-iris-300 transition-colors group-hover:bg-iris-500/25">
-                    <FeatureIcon name={feature.i} />
-                  </div>
-                  <h3 className="mt-4 font-display text-lg font-semibold text-cream">{feature.t}</h3>
-                  <p className="mt-2 text-[14.5px] leading-relaxed text-mist">{feature.d}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ───────────────── COVERAGE ───────────────── */}
-      <section id="coverage" className="relative scroll-mt-20 px-5 py-24">
-        <div className="mx-auto max-w-6xl">
-          <Reveal>
-            <span className="font-mono text-[11px] uppercase tracking-widest text-iris-400">Where it works</span>
-            <h2 className="mt-4 max-w-3xl font-display text-4xl font-bold tracking-tight text-cream sm:text-5xl balance">
-              Works where you apply: <span className="text-gradient">boards, career sites and ATS.</span>
-            </h2>
-            <p className="mt-5 max-w-3xl text-[16px] leading-relaxed text-mist">
-              Propel aims to work on every website where you apply: LinkedIn, Indeed, company career sites, and
-              applicant tracking systems. Some sites and flows are still rough, and we are improving them. When
-              Propel cannot finish a flow, it hands the page back to you.{" "}
-              <a href="/job-application-agent" className="font-medium text-iris-300 underline-offset-4 hover:underline">
-                See how coverage works
-              </a>
-              .
-            </p>
-          </Reveal>
-          <div className="mt-12 grid gap-5 lg:grid-cols-3">
-            {COVERAGE.map((item) => (
-              <Reveal key={item.title}>
-                <div className="ring-grad glass h-full rounded-2xl p-7">
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-iris-400">{item.label}</span>
-                  <h3 className="mt-3 font-display text-xl font-semibold text-cream">{item.title}</h3>
-                  <p className="mt-3 text-[15px] leading-relaxed text-mist">{item.body}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ───────────────── YOUR DATA ───────────────── */}
-      <section id="data" className="relative scroll-mt-20 px-5 py-24">
-        <div className="mx-auto max-w-6xl">
-          <Reveal>
-            <span className="font-mono text-[11px] uppercase tracking-widest text-iris-400">Your data</span>
-            <h2 className="mt-4 max-w-3xl font-display text-4xl font-bold tracking-tight text-cream sm:text-5xl balance">
-              Your data, <span className="text-gradient">your accounts.</span>
-            </h2>
-            <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-mist">
-              An agent that works in your browser should be clear about what it touches. Here&apos;s the short version;{" "}
-              <a href="/privacy" className="font-medium text-iris-300 underline-offset-4 hover:underline">
-                the privacy policy
-              </a>{" "}
-              has the details.
-            </p>
-          </Reveal>
-          <div className="mt-12 grid gap-4 sm:grid-cols-2">
-            {DATA_POINTS.map((point) => (
-              <Reveal key={point.title}>
-                <div className="h-full rounded-2xl border border-iris-400/10 bg-ink-800/50 p-6">
-                  <h3 className="font-display text-lg font-semibold text-cream">{point.title}</h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-mist">{point.body}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ───────────────── PRICING ───────────────── */}
-      <section id="pricing" className="relative scroll-mt-20 px-5 py-24">
+      <section id="pricing" className="relative bg-white scroll-mt-20 px-5 py-24">
         <Pricing catalog={catalog} />
       </section>
 
-      {/* ───────────────── FAQ ───────────────── */}
       <section id="faq" className="relative scroll-mt-20 px-5 py-24">
         <div className="mx-auto max-w-3xl">
           <Reveal>
-            <span className="block text-center font-mono text-[11px] uppercase tracking-widest text-iris-400">FAQ</span>
             <h2 className="mt-4 text-center font-display text-4xl font-bold tracking-tight text-cream sm:text-5xl">
-              Questions, answered.
+              Questions about Propel
             </h2>
           </Reveal>
           <div className="mt-12 space-y-3">
@@ -502,25 +196,11 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* ───────────────── AVAILABILITY ───────────────── */}
-      <section id="download" className="relative scroll-mt-20 overflow-hidden px-5 py-24">
-        <Aurora />
-        <div className="mx-auto max-w-4xl text-center">
-          <Reveal>
-            <span className="font-mono text-[11px] uppercase tracking-widest text-iris-400">Get the extension</span>
-            <h2 className="mt-4 font-display text-4xl font-bold tracking-tight text-cream sm:text-6xl balance">
-              Propel Job Agent <span className="text-gradient">is live.</span>
-            </h2>
-            <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-mist">
-              Add it to Chrome, save your profile once, and let Propel handle the repeat work on your next application. The Free plan is ready when you are.
-            </p>
-            <a href={site.downloads.chrome} className="mt-8 inline-flex items-center gap-2 rounded-full bg-cream px-7 py-3.5 font-display text-[15px] font-semibold text-ink transition-transform hover:scale-[1.03] active:scale-95">
-              Add Propel Job Agent to Chrome
-            </a>
-          </Reveal>
-        </div>
+      <section id="download" className="sky py-24 text-center">
+        <h2 className="relative mb-7 text-4xl font-bold tracking-tight text-cream">Have a job in mind?</h2>
+        <p className="mx-auto mb-6 max-w-lg px-4 text-mist">Open the posting in Chrome and let Propel fill out your first application.</p>
+        <a className="action relative inline-flex" href={site.downloads.chrome}>Add Propel to Chrome</a>
       </section>
-
       <Footer />
     </main>
   );

@@ -1,8 +1,8 @@
 export default function Logo({ size = 32 }: { size?: number }) {
   return (
-    <span className="inline-flex items-center gap-2.5">
+    <span className="inline-flex items-center gap-2">
       <img
-        src="/propel-logo.png"
+        src="/propel.svg"
         alt=""
         aria-hidden="true"
         className="shrink-0 rounded-[10px]"
@@ -11,7 +11,7 @@ export default function Logo({ size = 32 }: { size?: number }) {
           height: size,
         }}
       />
-      <span className="font-display text-[19px] font-bold tracking-tight text-cream">Propel</span>
+      <span className="font-display text-[22px] font-[730] tracking-[-.04em] text-cream">Propel</span>
     </span>
   );
 }

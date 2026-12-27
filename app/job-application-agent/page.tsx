@@ -1,115 +1,51 @@
-import Aurora from "@/components/Aurora";
-import Footer from "@/components/Footer";
-import Nav from "@/components/Nav";
-import Reveal from "@/components/Reveal";
-import { site } from "@/lib/site";
-import { jsonLd } from "@/lib/json-ld";
+import { Guide } from "@/components/Guide";
 import { publicPageMetadata } from "@/lib/seo";
 
-const PATH = "/job-application-agent";
+const path = "/job-application-agent";
+const title = "What is a job application agent?";
+const intro = "A job application agent uses your profile, resume, and saved answers to complete steps on an employer’s website. You choose the role. The agent handles tasks like uploading your resume and answering familiar questions across multiple pages.";
 
 export const metadata = publicPageMetadata({
-  title: "Job Application Agent for Any Job Site",
-  description: "Explore Propel Job Agent for Chrome: applications on LinkedIn, Indeed, company career sites and applicant tracking systems, with saved answers and an optional review before submission.",
-  path: PATH,
-  article: true,
+  title, path, article: true,
+  description: "Compare a job application agent with Chrome autofill. See how Propel handles resume uploads, screening questions, multi-page forms, and review.",
 });
 
-const SECTIONS = [
-  {
-    title: "What is a job application agent?",
-    body: "A job application agent completes repetitive work in your browser: entering contact details and work history, attaching a resume and requested materials, reusing answers you have already provided, and moving through multi-step application forms. A useful agent should leave role selection with you, and let you choose whether to review each application before it is submitted.",
-  },
-  {
-    title: "Why carrying your context forward matters",
-    body: "Your contact details, work history, resume, links, and many screening answers do not change. Propel keeps those saved details as a profile it can carry into the next application, so each new role does not force you back to a blank form.",
-  },
-  {
-    title: "Coverage: every site where you apply",
-    body: "Propel aims to work on every website where you apply: LinkedIn, Indeed, company career sites, and applicant tracking systems, all in your Chrome tab. Some sites and flows are still rough, and we are improving them. When Propel can't finish a flow, it hands the page back to you.",
-  },
-  {
-    title: "Where coverage has limits",
-    body: "A required answer you have not provided, email or login verification, 2FA or CAPTCHA, or an unsupported control may require you to step in. Propel keeps the page visible and hands control back instead of guessing.",
-  },
-  {
-    title: "What to look for before using automation",
-    body: "Use a tool that keeps the application visible, makes its data handling clear, maintains a useful record, and lets you choose whether to review before submission. Automation should remove repeated work without replacing your judgment about the role, resume, or answers you send.",
-  },
+const tasks = [
+  ["Name and address", "Suggests saved contact details", "Uses your application profile"],
+  ["Work history", "You copy entries from your resume", "Reads your resume to fill in relevant fields"],
+  ["Screening questions", "You enter each answer", "Can reuse a saved answer even if the wording changes"],
+  ["Resume upload", "You choose a file for each form", "Attaches the resume you selected"],
+  ["Next page", "You continue through the form", "Can follow steps and pause when it needs your help"],
 ];
 
-const articleJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Article",
-  "@id": `${site.url}${PATH}#article`,
-  headline: "Job Application Agent for Any Job Site",
-  description:
-    "How Propel Job Agent fills applications in your Chrome tab on LinkedIn, Indeed, company career sites and applicant tracking systems, with an auto-submit setting you can turn off to review each application first.",
-  mainEntityOfPage: `${site.url}${PATH}`,
-  image: `${site.url}/opengraph-image`,
-  datePublished: "2026-07-28",
-  dateModified: "2026-12-01",
-  author: { "@id": `${site.url}/#org` },
-  publisher: { "@id": `${site.url}/#org` },
-};
+const steps = [
+  ["When is an agent worth using?", "If you’re entering the same employment dates and uploading the same resume on several sites, an agent can take that repeat work off your plate. For a short form that only asks for your name and email, your browser may already have everything you need."],
+  ["What still needs your judgment?", "A question about willingness to relocate depends on the role. A request for salary expectations might depend on the city. Check which answers you want to reuse, and review anything specific to the employer before sending."],
+  ["What happens on a multi-page form?", "A job you find on LinkedIn or Indeed may lead to an employer’s own application site. Propel can follow the form through contact details, work history, and screening questions. You may need to sign in, complete a verification step, or finish a field yourself."],
+  ["How do I know if an application went through?", "Check the employer’s confirmation page or email. In the new Propel dashboard, Submitted records a confirmed submission. Already applied records a previous application. Unconfirmed means you should check before retrying."],
+] as const;
 
-export default function JobApplicationAgent() {
+export default function AgentGuide() {
   return (
-    <main className="relative">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd(articleJsonLd) }}
-      />
-      <Nav />
-      <article className="relative px-5 pb-24 pt-32 sm:pt-36">
-        <Aurora />
-        <div className="mx-auto max-w-3xl">
-          <Reveal immediate>
-            <p className="font-mono text-[11px] uppercase tracking-widest text-ember-500">Job search guide</p>
-          </Reveal>
-          <Reveal delay={0.06} immediate>
-            <h1 className="mt-4 font-display text-4xl font-extrabold leading-tight tracking-tight text-cream sm:text-5xl balance">
-              Job application agent for <span className="text-gradient">every site where you apply</span>
-            </h1>
-          </Reveal>
-          <Reveal delay={0.12} immediate>
-            <p className="mt-5 text-lg leading-relaxed text-mist">
-              Save your profile, resume, and screening answers once. Propel fills applications in your Chrome tab on LinkedIn, Indeed, company career sites and applicant tracking systems. With auto-submit off, it keeps the result in front of you to review and submit.
-            </p>
-          </Reveal>
-
-          <div className="mt-12 space-y-10">
-            {SECTIONS.map((section, index) => (
-              <Reveal key={section.title} delay={index * 0.04}>
-                <section>
-                  <h2 className="font-display text-2xl font-bold tracking-tight text-cream">{section.title}</h2>
-                  <p className="mt-3 text-[15px] leading-relaxed text-mist">{section.body}</p>
-                </section>
-              </Reveal>
-            ))}
-          </div>
-
-          <Reveal>
-            <div className="ring-grad glass mt-14 rounded-2xl px-7 py-9 text-center">
-              <h2 className="font-display text-2xl font-bold text-cream">Stop rebuilding the same application</h2>
-              <p className="mx-auto mt-3 max-w-lg text-[15px] leading-relaxed text-mist">
-                Propel Job Agent is live on the Chrome Web Store for applications in Chrome.
-              </p>
-              <p className="mt-6 text-[14px] text-fog">
-                <a href={site.downloads.chrome} className="text-iris-300 underline-offset-4 hover:underline">
-                  Add Propel Job Agent to Chrome
-                </a>
-                . Want the setup walkthrough?{" "}
-                <a href="/how-to-auto-apply-to-jobs" className="text-iris-300 underline-offset-4 hover:underline">
-                  Read how to auto-apply to jobs
-                </a>
-                .
-              </p>
-            </div>
-          </Reveal>
-        </div>
-      </article>
-      <Footer />
-    </main>
+    <Guide {...{ path, title, intro, steps }}>
+      <div className="portal-card overflow-hidden">
+        <table className="w-full table-fixed text-left text-sm leading-relaxed">
+          <caption className="p-5 text-left text-xl font-semibold tracking-tight text-cream">Chrome’s saved contact info compared with Propel</caption>
+          <thead className="bg-[#eaf3ff] text-iris-700">
+            <tr>{["Task", "Chrome contact autofill", "Propel"].map(name => <th key={name} className="p-2 sm:p-4" scope="col">{name}</th>)}</tr>
+          </thead>
+          <tbody>{tasks.map(([task, chrome, propel]) => (
+            <tr key={task} className="border-t border-ink-600 align-top">
+              <th className="break-words p-2 font-semibold text-cream sm:p-4" scope="row">{task}</th>
+              <td className="p-2 sm:p-4">{chrome}</td><td className="p-2 sm:p-4">{propel}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-sm leading-relaxed">
+        This comparison covers <a href="https://support.google.com/chrome/answer/142893" className="underline underline-offset-4">Chrome’s saved contact information</a>.
+        Other browser features depend on your settings and region.
+      </p>
+    </Guide>
   );
 }

@@ -59,6 +59,10 @@ export default function LoginForm({ next, initialMode, callbackError, fromExtens
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [useCode, setUseCode] = useState(true);
+  const [codeSent, setCodeSent] = useState(false);
+  const [token, setToken] = useState("");
+  const emailCode = mode === "signin" && useCode;
   const [showPassword, setShowPassword] = useState(false);
   const [step, setStep] = useState<EmailStep | null>(null);
   const [busy, setBusy] = useState<"form" | "google" | "resend" | "continue" | null>(null);
@@ -88,6 +92,8 @@ export default function LoginForm({ next, initialMode, callbackError, fromExtens
   function changeView(mode: Mode, nextStep: EmailStep | null = null, nextMessage: Message | null = null) {
     focusTitle.current = true;
     setMode(mode);
+    setCodeSent(false);
+    setToken("");
     setStep(nextStep);
     setPassword("");
     setShowPassword(false);
@@ -117,7 +123,18 @@ export default function LoginForm({ next, initialMode, callbackError, fromExtens
     setBusy("form");
     setMessage(null);
     try {
-      if (mode === "reset") {
+      if (emailCode) {
+        const auth = createClient().auth;
+        if (codeSent) {
+          const { error } = await auth.verifyOtp({ email: address, token: token.trim(), type: "email" });
+          if (error) throw error;
+          window.location.assign(destination());
+          return;
+        }
+        const { error } = await auth.signInWithOtp({ email: address, options: { shouldCreateUser: false } });
+        if (error) throw error;
+        setCodeSent(true);
+      } else if (mode === "reset") {
         await sendReset(address);
         changeView(mode, { mode, email: address });
       } else if (mode === "signup") {
@@ -138,7 +155,8 @@ export default function LoginForm({ next, initialMode, callbackError, fromExtens
         }
       }
     } catch (error) {
-      const fallback = mode === "reset" ? "Couldn’t send a reset email. Try again."
+      const fallback = emailCode ? (codeSent ? "That code is invalid or expired. Check your email or request a new code." : "Couldn’t send a sign-in code. Check your email address or create an account.")
+        : mode === "reset" ? "Couldn’t send a reset email. Try again."
         : mode === "signup" ? "Couldn’t create your account. Try again." : "Couldn’t sign you in. Check your connection and try again.";
       setMessage({ tone: "error", text: authMessage(error as AuthFailure, fallback) });
     }
@@ -250,9 +268,14 @@ export default function LoginForm({ next, initialMode, callbackError, fromExtens
           <div>
             <label htmlFor="login-email" className="mb-1.5 block text-sm font-semibold text-cream">Email</label>
             <input id="login-email" name="email" className={inputClass} type="email" autoComplete={reset ? "email" : "username"} placeholder="you@example.com"
-              required maxLength={320} disabled={disabled} value={email} onChange={(event) => setEmail(event.target.value)} />
+              required maxLength={320} disabled={disabled || codeSent} value={email} onChange={(event) => setEmail(event.target.value)} />
           </div>
-          {!reset && (
+          {emailCode && codeSent && <label className="block text-sm font-semibold text-cream">
+            Enter the code sent to your email
+            <input className={inputClass + " mt-2"} name="token" autoComplete="one-time-code" inputMode="numeric" required
+              value={token} onChange={e => setToken(e.target.value)} disabled={disabled} />
+          </label>}
+          {!reset && !emailCode && (
             <div>
               <label htmlFor="login-password" className="mb-1.5 block text-sm font-semibold text-cream">Password</label>
               <div className="relative">
@@ -270,10 +293,16 @@ export default function LoginForm({ next, initialMode, callbackError, fromExtens
             </div>
           )}
           <button type="submit" className={`${primaryButton} w-full`} disabled={disabled}>
-            {busy === "form" ? (reset ? "Sending…" : signup ? "Creating account…" : "Signing in…") : reset ? "Send reset link" : signup ? "Create account" : "Sign in"}
+            {emailCode ? (busy === "form" ? "Please wait…" : codeSent ? "Verify code" : "Email me a code") : busy === "form" ? (reset ? "Sending…" : signup ? "Creating account…" : "Signing in…") : reset ? "Send reset link" : signup ? "Create account" : "Sign in"}
           </button>
         </form>
 
+        {mode === "signin" && <div className="flex flex-wrap justify-center gap-2">
+          {codeSent && <button type="button" disabled={disabled} className={textButton} onClick={() => changeView("signin")}>Start over</button>}
+          <button type="button" disabled={disabled} className={textButton} onClick={() => { setUseCode(!useCode); changeView("signin"); }}>
+            {useCode ? "Use a password instead" : "Use an email code instead"}
+          </button>
+        </div>}
         {reset ? (
           <button type="button" className={`${textButton} w-full`} onClick={() => changeView("signin")} disabled={disabled}>Back to sign in</button>
         ) : !signup ? (

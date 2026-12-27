@@ -18,17 +18,16 @@ export async function generateMetadata(): Promise<Metadata> {
   const paid = catalog.tiers.filter((plan) => plan.kind === "subscription");
   const cheapest = paid[0];
   const description = [
-    "Propel pricing:",
-    free?.monthlyApplications ? `free plan with ${free.monthlyApplications} applications a month,` : "",
-    cheapest ? `paid plans from ${formatPrice(cheapest)}/mo.` : "",
-    "Propel Job Agent is live on the Chrome Web Store.",
+    "Compare Propel plans. Start with a",
+    free?.monthlyApplications ? `free plan with ${free.monthlyApplications} applications a month.` : "free plan.",
+    cheapest ? `Paid plans from ${formatPrice(cheapest)}/mo.` : "",
+    "See what counts toward your monthly limit.",
   ].filter(Boolean).join(" ");
-  return publicPageMetadata({ title: "Propel account pricing", description, path: PATH });
+  return publicPageMetadata({ title: "Pricing and monthly application limits", description, path: PATH });
 }
 
 export default async function PricingPage() {
   const catalog = await getCatalog();
-  const paid = catalog.tiers.filter((plan) => plan.kind === "subscription");
   const structured = {
     "@context": "https://schema.org",
     "@graph": [
@@ -72,19 +71,12 @@ export default async function PricingPage() {
             <h2 className="font-display text-2xl font-semibold text-cream">How billing works</h2>
             <div className="mt-4 space-y-4 text-[15.5px] leading-relaxed text-mist">
               <p>
-                An application counts toward your plan once Propel starts filling in its form. Jobs you skip,
-                listings that don&apos;t match and applications that stop before Propel enters anything are free.
+                Jobs you skip and forms that stop before Propel enters any information don’t use your allowance.
+                Once Propel starts filling in a form, it counts even if you decide against sending it.
               </p>
               <p>
-                {paid.length
-                  ? `Paid plans renew monthly: ${paid.map((plan, index) => (index === 0 ? `${plan.name} includes ${plan.monthlyApplications} applications` : `${plan.name} ${plan.monthlyApplications}`)).join(", ")}.`
-                  : ""}
-                {catalog.extra ? ` If you run out before your plan renews, extra applications are ${formatPrice(catalog.extra)} each.` : ""}
-              </p>
-              <p>
-                Upgrade, change or cancel anytime from{" "}
-                your account.
-                Payments are handled by Stripe.
+                Paid plans renew monthly. You can change or cancel your plan in{" "}
+                <a href="/account#plans" className="font-semibold text-iris-700">your account</a>. Stripe handles payments.
               </p>
             </div>
           </Reveal>

@@ -21,7 +21,7 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           background: "#ffffff",
-          backgroundImage: "linear-gradient(135deg, #ffffff, #eef3f8)",
+          backgroundImage: "linear-gradient(115deg, #f4f9ff, #c4e0ff)",
           color: "#0e1622",
           padding: "64px 72px",
           fontFamily: "Arial, sans-serif",
@@ -33,7 +33,7 @@ export default function OpenGraphImage() {
           <div style={{ display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: 30, fontWeight: 800 }}>Propel</span>
             <span style={{ color: "#2386e7", fontSize: 17, fontWeight: 700, letterSpacing: 1.4 }}>
-              CHROME EXTENSION · NOW AVAILABLE
+              AI JOB APPLICATION ASSISTANT FOR CHROME
             </span>
           </div>
         </div>
@@ -43,25 +43,25 @@ export default function OpenGraphImage() {
             style={{
               display: "flex",
               flexDirection: "column",
-              fontSize: 63,
+              fontSize: 78,
               fontWeight: 800,
               letterSpacing: -2.8,
               lineHeight: 1.04,
             }}
           >
-            <span>Stop starting every job</span>
-            <span style={{ color: "#2386e7" }}>application from scratch.</span>
+            <span>Apply to jobs.</span>
+            <span style={{ color: "#2386e7" }}>Skip the retyping.</span>
           </div>
           <div style={{ marginTop: 26, color: "#4f6070", fontSize: 25, lineHeight: 1.35 }}>
-            Prepare applications in Chrome with your saved profile and answers, on job boards, company career sites and applicant tracking systems.
+            Propel fills out multi-page forms, attaches your resume, and asks when it needs an answer from you.
           </div>
         </div>
 
         <div style={{ display: "flex", gap: 14 }}>
           {[
-            "No desktop app",
-            "Optional review before submit",
-            "Live on the Chrome Web Store",
+            "Reuse saved answers",
+            "Review before sending",
+            "Free plan available",
           ].map((label) => (
             <div
               key={label}

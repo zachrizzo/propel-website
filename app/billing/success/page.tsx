@@ -33,7 +33,7 @@ export default function BillingSuccess() {
         <h2 className="font-display text-xl font-semibold text-cream">Back to applying</h2>
         <div className="mt-3 space-y-3 text-[15px] leading-relaxed text-mist">
           <p>
-            Return to the Propel side panel in Chrome and open your credits to see the new balance.
+            Open <a href="/account" className="font-semibold text-iris-700">your account</a> to see your current plan and balance.
           </p>
         </div>
       </section>

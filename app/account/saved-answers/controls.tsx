@@ -1,74 +1,63 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useFormStatus } from "react-dom";
-import { comparableAnswer } from "@/lib/saved-answer-text.mjs";
-import { changeAnswer } from "./actions";
+import { inputClass, primaryButton, secondaryButton } from "@/components/account/ui";
+import { saveAnswer } from "./actions";
 
-export const folded = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+type Answer = { question: string; answer: string; updated_at: string };
 
-export function AnswerSearch({ entries }: { entries: { id: string; search: string; node: ReactNode }[] }) {
-  const [query, setQuery] = useState("");
-  const words = folded(query).trim().split(/\s+/).filter(Boolean);
-  const shown = entries.filter(entry => words.every(word => folded(entry.search).includes(word)));
-  return <>
-    <label className="mb-3 grid gap-1 text-sm text-mist">Search saved answers
-      <input type="search" className="rounded-lg border border-ink-600 bg-white px-3 py-2 text-cream"
-        value={query} onChange={event => setQuery(event.target.value)} />
-    </label>
-    <section aria-label="Existing answers" className="grid gap-2">
-      {shown.length ? shown.map(entry => <div key={entry.id}>{entry.node}</div>) :
-        <p role="status" className="rounded-xl border border-ink-600 p-4 text-sm text-mist">No saved answers match your search.</p>}
-    </section>
-  </>;
-}
-
-export function StopUsing({ className }: { className: string }) {
-  const [confirm, setConfirm] = useState(false);
+function Actions({ adding }: { adding: boolean }) {
   const { pending } = useFormStatus();
-  return confirm ? <>
-    <button key="confirm" className={className} type="submit" name="intent" value="stop" formNoValidate disabled={pending}>Confirm stop using</button>
-    <button className={className} type="button" disabled={pending} onClick={() => setConfirm(false)}>Cancel</button>
-  </> : <button key="open" className={className} type="button" disabled={pending}
-    onClick={event => { event.preventDefault(); setConfirm(true); }}>Stop using</button>;
+  const [confirm, setConfirm] = useState(false);
+  return <div className="flex flex-wrap items-center gap-3">
+    {confirm ? <>
+      <button className={secondaryButton} type="button" disabled={pending} onClick={() => setConfirm(false)}>Cancel</button>
+      <button key="confirm" type="submit" formNoValidate disabled={pending} name="intent" value="remove" className="font-semibold text-rose-700">Confirm removal</button>
+    </> : <>
+      <button key="save" type="submit" disabled={pending} name="intent" value={adding ? "add" : "edit"} className={primaryButton}>
+        {pending ? "Saving…" : adding ? "Save answer" : "Save changes"}
+      </button>
+      {!adding && <button key="remove" type="button" className="p-2 text-sm font-semibold text-rose-700" onClick={() => setConfirm(true)}>Remove</button>}
+    </>}
+  </div>;
 }
 
-export function AnswerEditor({ id, sourceRevision, controlRevision, savedValue, savedScopeLabel, canApplyToAll, canLimitToJob, conflict }: {
-  id: string; sourceRevision: number; controlRevision: number; savedValue: string; savedScopeLabel: string;
-  canApplyToAll: boolean; canLimitToJob: boolean; conflict: boolean;
-}) {
-  const [value, setValue] = useState(savedValue.replace(/\r\n?/g, "\n"));
-  const [reuse, setReuse] = useState("keep");
-  const edited = comparableAnswer(value) !== comparableAnswer(savedValue) || reuse !== "keep";
-  const field = "w-full rounded-lg border border-ink-600 bg-white px-3 py-2 text-sm text-cream";
-  const primary = "rounded-lg bg-iris-700 px-4 py-2 text-sm font-semibold text-white hover:bg-iris-800 disabled:cursor-not-allowed disabled:opacity-50";
-  const secondary = "rounded-lg border border-ink-600 px-4 py-2 text-sm font-semibold text-iris-700 hover:bg-ink-700";
-  return <form action={changeAnswer} className="mt-3 grid gap-3">
-    <input type="hidden" name="id" value={id} />
-    <input type="hidden" name="sourceRevision" value={sourceRevision} />
-    <input type="hidden" name="controlRevision" value={controlRevision} />
-    <label className="grid gap-1 text-sm text-mist">Answer
-      <textarea className={field} name="value" maxLength={8000} rows={3} value={value} onChange={event => setValue(event.target.value)} required />
-    </label>
-    <label className="grid gap-1 text-sm text-mist">Use it for
-      <select className={field} name="reuse" value={reuse} onChange={event => setReuse(event.target.value)}>
-        <option value="keep">Keep current: {savedScopeLabel}</option>
-        {canApplyToAll && <option value="account">All applications</option>}
-        {canLimitToJob && <option value="resource">Only the job it came from</option>}
-      </select>
-    </label>
-    <div className="flex flex-wrap gap-2">
-      <SaveAnswer className={primary} intent="save" disabled={!edited || !comparableAnswer(value)}>Save changes</SaveAnswer>
-      {conflict && !edited && <SaveAnswer className={secondary} intent="resolve">Keep this answer</SaveAnswer>}
-      <StopUsing className={secondary} />
-    </div>
+function Editor({ item }: { item?: Answer }) {
+  return <form action={saveAnswer} className="mt-4 grid gap-3 text-sm font-medium">
+    {item ? <>
+      <input type="hidden" name="question" value={JSON.stringify(item.question)}/>
+      <input type="hidden" name="updated_at" value={item.updated_at}/>
+    </> : <label>Question<input name="question" className={inputClass + " mt-1"} required maxLength={512}/></label>}
+    <label>Answer<textarea name="answer" defaultValue={item?.answer} rows={3} required maxLength={8000}
+      className="mt-1 block w-full rounded-xl border border-[#b6c6d9] p-3 text-base font-normal"/></label>
+    <Actions adding={!item}/>
   </form>;
 }
 
-export function SaveAnswer({ className, children, intent, disabled }: {
-  className: string; children: ReactNode; intent?: "save" | "resolve"; disabled?: boolean;
-}) {
-  const { pending } = useFormStatus();
-  return <button className={className} type="submit" disabled={pending || disabled}
-    {...(intent ? { name: "intent", value: intent } : {})}>{pending ? "Saving…" : children}</button>;
+export function Library({ answers }: { answers: Answer[] }) {
+  const [search, setSearch] = useState("");
+  const term = search.toLowerCase().trim();
+  const matches = answers.filter(row => [row.question, row.answer].some(s => s.toLowerCase().includes(term)));
+  return <div className="grid gap-4">
+    <details className="portal-card p-4">
+      <summary className="cursor-pointer list-none font-semibold text-iris-700">＋ Add answer</summary>
+      <Editor/>
+    </details>
+    {answers.length > 0 && <input type="search" value={search} onChange={e => setSearch(e.target.value)}
+      className={inputClass} placeholder="Search saved answers" aria-label="Search saved answers"/>}
+    <div className="portal-card divide-y divide-ink-600">
+      {!matches.length && <p role="status" className="p-7 text-center text-mist">{term ? "No matching answers." : "No saved answers yet."}</p>}
+      {matches.map(item => <details key={item.question + item.updated_at} className="group p-5">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4">
+          <span className="min-w-0 break-words">
+            <strong className="font-semibold text-cream">{item.question}</strong>
+            <span className="mt-1 line-clamp-2 text-sm text-mist group-open:hidden">{item.answer}</span>
+          </span>
+          <span className="text-sm font-semibold text-iris-700"><span className="group-open:hidden">Edit</span><span className="hidden group-open:inline">Close</span></span>
+        </summary>
+        <Editor item={item}/>
+      </details>)}
+    </div>
+  </div>;
 }

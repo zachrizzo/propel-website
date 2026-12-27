@@ -1,29 +1,58 @@
-import { createHash } from "node:crypto";
+import { inflateRawSync } from "node:zlib";
+import { extractLinks, extractText, getDocumentProxy } from "unpdf";
 
-export const DEFAULT_RESUME_RECORD = "setting:default_document";
-export const MAX_RESUME_BYTES = 256 * 1024;
-const formats: Record<string, { type: string; signature?: string }> = {
-  pdf: { type: "application/pdf", signature: "255044462d" },
-  docx: { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", signature: "504b" },
-  doc: { type: "application/msword", signature: "d0cf11e0a1b11ae1" },
-  txt: { type: "text/plain" },
-};
-
-export function resumeRecord(name: string, bytes: Buffer) {
-  if (!name.trim() || name.length > 255 || /[/\\\u0000-\u001f\u007f]/u.test(name) || !bytes.length || bytes.length > MAX_RESUME_BYTES) return null;
-  const extension = name.split(".").at(-1)?.toLowerCase() ?? "";
-  const format = Object.hasOwn(formats, extension) ? formats[extension] : undefined;
-  if (!format || (format.signature && !bytes.subarray(0, format.signature.length / 2).equals(Buffer.from(format.signature, "hex")))) return null;
-  if (format.type === "text/plain") {
-    try { if (!new TextDecoder("utf-8", { fatal: true }).decode(bytes).trim() || bytes.includes(0)) return null; }
-    catch { return null; }
+// Keep Word text and embedded links consistent with the extension's résumé reader.
+/** One file inside a zip. */
+function unzip(zip: Buffer, wanted: string) {
+  const end = zip.lastIndexOf('PK\x05\x06', undefined, 'latin1')
+  if (end < 0) throw Error('This Word file could not be opened.')
+  let at = zip.readUInt32LE(end + 16)
+  for (let left = zip.readUInt16LE(end + 10); left--; ) {
+    const [method, size, name, extra, comment, start] = [zip.readUInt16LE(at + 10), zip.readUInt32LE(at + 20), zip.readUInt16LE(at + 28), zip.readUInt16LE(at + 30), zip.readUInt16LE(at + 32), zip.readUInt32LE(at + 42)]
+    if (zip.toString('utf8', at + 46, at + 46 + name) === wanted) {
+      const data = start + 30 + zip.readUInt16LE(start + 26) + zip.readUInt16LE(start + 28)
+      const file = zip.subarray(data, data + size)
+      return (method ? inflateRawSync(file, { maxOutputLength: 10 * 1024 * 1024 }) : file).toString('utf8')
+    }
+    at += 46 + name + extra + comment
   }
-  // Same identity and object key the Chrome extension calculates for this original.
-  const hash = createHash("sha256").update(bytes).digest("hex");
-  const artifactId = "resume_" + createHash("sha256").update(name + hash).digest("hex").slice(0, 40);
-  return { hash, artifactId, payload: {
-    artifactId, name, mediaType: format.type, digest: "sha256:" + hash, origins: ["*"], purpose: "resume", reuseDisabled: false,
-    // The extension extracts text in its isolated parser; the server never parses user document contents.
-    extraction: { status: "unreadable", sections: [], parserVersion: "portal-pending.v1" },
-  } };
+  return ''
+}
+const symbols: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
+const plain = (xml: string) => xml.replace(/&(\w+);/g, (all, name) => symbols[name] ?? all).replace(/&#(x?)([\da-f]+);/gi, (_, hex, n) => String.fromCodePoint(parseInt(n, hex ? 16 : 10)))
+
+function word(file: Buffer) {
+  const text = unzip(file, 'word/document.xml')
+    .replace(/<w:(?:tab|br)\b[^>]*>/g, ' ')
+    .replace(/<\/w:p>/g, '\n')
+    .replace(/<[^>]+>/g, '')
+  const links = [...unzip(file, 'word/_rels/document.xml.rels').matchAll(/Target="((?:https?|mailto):[^"]+)"/g)].map(([, link]) => link!)
+  return { text: plain(text), links: links.map(plain) }
+}
+
+async function pdf(file: Buffer) {
+  const doc = await getDocumentProxy(new Uint8Array(file));
+  try {
+    const { text } = await extractText(doc, { mergePages: true });
+    const { links } = await extractLinks(doc);
+    return { text, links: links.flat() };
+  } finally {
+    await doc.loadingTask.destroy();
+  }
+}
+
+export const MAX_RESUME_BYTES = 10 * 1024 * 1024;
+
+export async function resumeText(name: string, file: Buffer) {
+  if (!file.length || file.length > MAX_RESUME_BYTES || !name.trim() || name.length > 255 ||
+      /[/\\\u0000-\u001f\u007f]/u.test(name)) throw Error("Invalid resume");
+  let result;
+  if (/\.pdf$/i.test(name) && file.subarray(0, 5).toString() === "%PDF-") result = await pdf(file);
+  else if (/\.docx$/i.test(name) && file.subarray(0, 2).toString() === "PK") result = word(file);
+  else if (/\.txt$/i.test(name)) result = { text: new TextDecoder("utf-8", { fatal: true }).decode(file), links: [] };
+  else throw Error("Unsupported format");
+  const { text, links } = result;
+  if (!text.trim() || text.includes("\0")) throw Error("Unreadable resume");
+  const hidden = [...new Set(links)].filter((link) => !text.includes(link.replace(/^(https?:\/\/|mailto:)(www\.)?/, '').replace(/\/$/, '')))
+  return [text.trim(), ...(hidden.length ? ['Links in the résumé:', ...hidden] : [])].join('\n')
 }

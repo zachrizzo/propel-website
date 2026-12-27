@@ -4,10 +4,10 @@ import { site } from "@/lib/site";
 
 // Every plan includes the same agent; plans differ only in how many applications a month.
 const INCLUDED = [
-  "Works on LinkedIn, Indeed, career sites and ATS",
+  "Multi-page application forms",
   "Your saved profile, resume and answers",
-  "Optional review: turn off auto-submit",
-  "A record of every application",
+  "Optional review before sending",
+  "Application history",
 ];
 
 const Check = () => (
@@ -23,16 +23,12 @@ export default function Pricing({ catalog, headingLevel = "h2" }: { catalog: Cat
   return (
     <div className="mx-auto max-w-6xl">
       <Reveal>
-        <span className="font-mono text-[11px] uppercase tracking-widest text-iris-400">Pricing</span>
+        <span className="font-mono text-[11px] uppercase tracking-widest text-iris-700">Pricing</span>
         <Heading className="mt-4 max-w-3xl font-display text-4xl font-bold tracking-tight text-cream sm:text-5xl balance">
-          Start free. <span className="text-gradient">Pay when you apply more.</span>
+          Plans for your job search
         </Heading>
         <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-mist">
-          An application counts once Propel starts filling in its form. Skipped jobs and
-          mismatches are free, and you can change or cancel your plan anytime.
-        </p>
-        <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-fog">
-          Propel Job Agent is live on the Chrome Web Store. Add it to Chrome to get started.
+          Start free and upgrade if you need more applications. Each one counts when Propel starts filling in the form.
         </p>
       </Reveal>
 
@@ -52,14 +48,14 @@ export default function Pricing({ catalog, headingLevel = "h2" }: { catalog: Cat
                 </p>
                 <div className="flex-1" />
                 <a
-                  href={site.downloads.chrome}
-                  className={`mt-6 inline-flex h-11 items-center justify-center rounded-xl text-[14.5px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-iris-300 ${
+                  href={free ? site.downloads.chrome : "/account#plans"}
+                  className={`mt-6 inline-flex h-11 items-center justify-center rounded-full text-[14.5px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-iris-300 ${
                     free
                       ? "border border-iris-400/25 text-cream hover:border-iris-400/50 hover:bg-iris-500/10"
-                      : "bg-gradient-to-br from-iris-600 to-iris-400 text-white shadow-[0_7px_18px_rgba(35,134,231,0.22)] hover:-translate-y-px"
+                      : "bg-[#0e1c32] text-white shadow-sm hover:bg-iris-700 hover:-translate-y-px"
                   }`}
                 >
-                  Add Propel to Chrome
+                  {free ? "Add to Chrome" : "View " + plan.name + " in account"}
                 </a>
               </div>
             </Reveal>

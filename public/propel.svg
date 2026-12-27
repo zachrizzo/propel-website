@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Propel</title>
+  <defs>
+    <linearGradient id="cobalt" gradientUnits="userSpaceOnUse" x1="144" y1="76" x2="110" y2="231">
+      <stop stop-color="#0082ff"/><stop offset=".49" stop-color="#0052f6"/><stop offset="1" stop-color="#001b90"/>
+    </linearGradient>
+    <linearGradient id="cobaltFold" x1=".75" y1=".14" x2=".23" y2=".69">
+      <stop stop-color="#0035d4"/><stop offset="1" stop-color="#000f64"/>
+    </linearGradient>
+    <linearGradient id="violet" gradientUnits="userSpaceOnUse" x1="281" y1="339" x2="423" y2="499">
+      <stop stop-color="#000968"/><stop offset=".5" stop-color="#270db8"/><stop offset="1" stop-color="#7c00ff"/>
+    </linearGradient>
+    <linearGradient id="violetFold" x1=".14" y1=".04" x2=".88" y2=".9">
+      <stop stop-color="#1c1092"/><stop offset=".48" stop-color="#5211ff"/><stop offset="1" stop-color="#bc1bff"/>
+    </linearGradient>
+    <linearGradient id="arrow" gradientUnits="userSpaceOnUse" x1="267" y1="252" x2="400" y2="148">
+      <stop stop-color="#002aa2"/><stop offset=".25" stop-color="#0044ea"/><stop offset=".68" stop-color="#0070ff"/><stop offset="1" stop-color="#0032b5"/>
+    </linearGradient>
+    <linearGradient id="arrowFold" gradientUnits="userSpaceOnUse" x1="273" y1="277" x2="406" y2="172">
+      <stop stop-color="#0033da"/><stop offset=".45" stop-color="#00a3ff"/><stop offset="1" stop-color="#00f7f6"/>
+    </linearGradient>
+    <linearGradient id="tip" gradientUnits="userSpaceOnUse" x1="458" y1="38" x2="363" y2="245">
+      <stop stop-color="#00f3e4"/><stop offset=".45" stop-color="#00c5fa"/><stop offset="1" stop-color="#0065ff"/>
+    </linearGradient>
+    <linearGradient id="aqua" gradientUnits="userSpaceOnUse" x1="34" y1="376" x2="226" y2="265">
+      <stop stop-color="#00ebec"/><stop offset=".55" stop-color="#008aff"/><stop offset="1" stop-color="#0024b9"/>
+    </linearGradient>
+    <linearGradient id="aquaFold" gradientUnits="userSpaceOnUse" x1="238" y1="294" x2="47" y2="462">
+      <stop stop-color="#0046ea"/><stop offset=".38" stop-color="#0084ff"/><stop offset=".74" stop-color="#00d2fa"/><stop offset="1" stop-color="#00f4e4"/>
+    </linearGradient>
+    <linearGradient id="hub" x1=".22" y1=".04" x2=".79" y2=".9">
+      <stop stop-color="#00fff0"/><stop offset=".48" stop-color="#00b4ff"/><stop offset="1" stop-color="#0055fa"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#cobalt)" d="M61 101C98 35 219 80 267 218L253 271C112 293 9 179 61 101Z"/>
+  <path fill="url(#cobaltFold)" d="M61 101C98 35 219 80 267 218L253 235C203 137 24 211 61 101Z"/>
+  <path fill="url(#violet)" d="M237 278C360 262 456 318 463 407C467 456 430 490 376 478C299 460 243 372 237 309Z"/>
+  <path fill="url(#violetFold)" d="M237 278C360 262 456 318 463 407Q464 421 459 434C451 349 286 410 237 309Z"/>
+  <path fill="url(#arrow)" d="M241 235C292 211 320 156 334 126L402 117L405 189C393 234 332 288 262 279Z"/>
+  <path fill="url(#arrowFold)" d="M260 252C334 236 402 179 384 139C444 145 445 244 362 269Q319 286 266 282Z"/>
+  <path fill="url(#tip)" d="M316 135C282 134 290 102 324 88L443 42C468 33 485 50 478 78C460 153 452 230 359 270C427 237 437 117 332 134Q323 135 316 135Z"/>
+  <path fill="url(#aqua)" d="M251 260C133 267 51 318 35 415C30 451 53 481 93 481C180 481 193 388 245 308Z"/>
+  <path fill="url(#aquaFold)" d="M251 282C153 316 48 360 36 433C40 462 61 481 93 481C180 481 193 388 245 308Z"/>
+  <circle cx="254" cy="267" r="39" fill="#001466" fill-opacity=".3"/>
+  <circle cx="254" cy="265" r="37" fill="url(#hub)"/>
+</svg>

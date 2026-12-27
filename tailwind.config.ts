@@ -8,27 +8,27 @@ const config: Config = {
         // Light theme only, matching the extension: ink names the surfaces
         // (page, cards, raised areas), cream/mist/fog name the text on them.
         ink: {
-          DEFAULT: "#f7f9fb",
+          DEFAULT: "#f7f9fc",
           800: "#ffffff",
           700: "#edf1f5",
-          600: "#dde4ec",
+          600: "#e1e8f1",
         },
         iris: {
-          300: "#2b7cd3",
+          300: "#165fb2",
           400: "#3193e9",
           500: "#2386e7",
           600: "#237bd2",
-          700: "#1d6bbf",
+          700: "#165fb2",
         },
         ember: {
-          300: "#2b7cd3",
+          300: "#165fb2",
           400: "#2386e7",
           500: "#237bd2",
         },
         cream: "#0e1622",
         // Body and secondary text on light surfaces.
-        mist: "#4f6070",
-        fog: "#66788c",
+        mist: "#536579",
+        fog: "#596d82",
       },
       fontFamily: {
         display: ["var(--font-display)", "sans-serif"],

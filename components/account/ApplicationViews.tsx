@@ -1,35 +1,10 @@
-import Link from "next/link";
-import { formatApplicationTime } from "@/lib/application-time";
-import { formatApplicationDate, type Application } from "@/lib/applications";
-import { ActivityDate } from "./ActivityDate";
+import { outcomes } from "@/lib/applications";
 
-const badgeColors: Record<Application["group"], string> = {
-  submitted: "border-emerald-600/25 bg-emerald-500/10 text-emerald-800",
-  active: "border-iris-500/25 bg-iris-500/10 text-iris-700",
-  attention: "border-amber-600/25 bg-amber-500/10 text-amber-800",
-  ended: "border-ink-600 bg-ink-700/60 text-mist",
-};
-
-export function ApplicationBadge({ application }: { application: Application }) {
-  const color = application.email ? "border-violet-600/20 bg-violet-500/10 text-violet-800"
-    : application.status === "Ready to submit" ? badgeColors.active
-    : application.status === "Marked complete" ? badgeColors.submitted
-    : badgeColors[application.group];
-  return (
-    <span className={`inline-flex w-fit rounded-full border px-2.5 py-1 text-xs font-semibold ${color}`}>
-      {application.status}
-    </span>
-  );
+export function ApplicationBadge({ status }: { status: string }) {
+  const [label, tone] = Object.hasOwn(outcomes, status) ? outcomes[status as keyof typeof outcomes] : ["Unknown", ""];
+  return <span className={"status " + tone}>{label}</span>;
 }
 
-export function ApplicationDate({ value, activity = false }: { value: number; activity?: boolean }) {
-  const date = formatApplicationDate(value);
-  if (!date) return null;
-  return activity ? <ActivityDate iso={date.iso} label={date.label} /> : <time dateTime={date.iso}>{date.label}</time>;
-}
-
-export function ApplicationWorkTime({ value }: { value?: number | null }) {
-  return value == null
-    ? <span title="Time not recorded" aria-label="Time not recorded">—</span>
-    : <span className="tabular-nums">{formatApplicationTime(value)}</span>;
+export function ApplicationDate({ iso }: { iso: string }) {
+  return <time dateTime={iso}>{new Date(iso).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" })}</time>;
 }

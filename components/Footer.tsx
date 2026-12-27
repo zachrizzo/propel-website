@@ -21,7 +21,8 @@ const COLUMNS = [
   {
     title: "Extension",
     links: [
-      { href: "/#extension-only", label: "Propel Job Agent" },
+      { href: site.downloads.chrome, label: "Chrome Web Store" },
+      { href: "/login", label: "Sign in" },
     ],
   },
   {
@@ -40,7 +41,7 @@ export default function Footer() {
         <div>
           <Logo size={28} />
           <p className="mt-4 max-w-[240px] text-[14px] leading-relaxed text-fog">
-            The job application agent that fills application forms in your Chrome tab, on LinkedIn, Indeed, company career sites and applicant tracking systems.
+            Fill job applications in Chrome with your resume and saved answers.
           </p>
         </div>
         {COLUMNS.map((column) => (

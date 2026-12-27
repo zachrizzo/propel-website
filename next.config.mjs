@@ -36,9 +36,12 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  serverExternalPackages: ["unpdf"],
+  devIndicators: false,
   poweredByHeader: false,
   async redirects() {
     return [
+      { source: "/account/deleted", destination: "/account#account-support", permanent: false },
       // The propeljobagent.vercel.app alias once served a pre-launch copy of
       // the site and still shows up in search results with "coming soon"
       // copy. Send every page on that host to the canonical domain.
