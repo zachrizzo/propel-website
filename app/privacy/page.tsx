@@ -120,21 +120,22 @@ export default function Privacy() {
       </Section>
 
       <Section id="gmail" title="Chrome extension: Gmail (optional)">
+        <p>Propel will use and transfer information received from Google APIs in accordance with the <a href="https://developers.google.com/terms/api-services-user-data-policy" className="text-iris-300 underline underline-offset-4 hover:text-cream">Google API Services User Data Policy</a>, including its Limited Use requirements.</p>
         <p>Signing in to Propel with Google is separate from connecting Gmail. You can use Propel without connecting Gmail and enter application codes yourself.</p>
         <p><Strong>Gmail codes in the new panel.</Strong> When you connect Gmail, Google grants read access to your whole mailbox. This connection cannot send, edit or delete email. Propel checks that the Gmail address matches your applicant account. When an application asks for an emailed code, Propel searches recent messages and checks the sender, recipient, subject, employer and time.</p>
         <p>If one message matches, Propel sends its subject and body text, including the code, to Meta&rsquo;s Muse model. Muse identifies the code for that application. It receives no mailbox access or attachments. The application site receives the code when Propel enters it. Connecting Gmail turns on automatic code entry. Under Profile → Gmail codes, you can turn off automatic lookup and approve each lookup separately.</p>
         <p>Chrome manages Google authorization. The panel remembers your setup choice for the email address in Chrome. The companion stores a hash of that address and your lookup preference on your computer until you disconnect. The lookup log records the time, step, outcome and any HTTP status. It excludes the message and code. Propel excludes the lookup request and response from its model recordings. Meta may retain request data under its <a href="https://dev.meta.ai/legal/terms-of-service" className="text-iris-300 underline underline-offset-4 hover:text-cream">Model API terms</a>.</p>
-        <p><Strong>Earlier Chrome versions.</Strong> Chrome Web Store version 2.7.9 and other older builds may still ask for read and send access. They can read sender and recipient details, subjects, timestamps, previews and message content to find verification codes or recovery links, check sent messages and track employer replies. With send access they can send an application from your Gmail account to an employer, including the subject, message and any selected attachments.</p>
+        <p><Strong>Earlier Chrome versions.</Strong> We retired the Google connections for the older Chrome Web Store and local extensions on December 27, 2026. Version 2.7.9 and other older builds may still show a Gmail prompt, but those connections no longer work. With permission, these versions could read sender and recipient details, subjects, timestamps, previews and message content to find codes or recovery links, check sent messages and track replies. They could also send an application and selected attachments to an employer from your Gmail account.</p>
         <p><Strong>Disconnecting.</Strong> In the new panel, &ldquo;Disconnect here only&rdquo; stops lookups on this device. &ldquo;Disconnect and reset Google&rdquo; also requests removal of Google permissions for this account across Propel apps. You can also remove access in your <a href="https://myaccount.google.com/connections" className="text-iris-300 underline underline-offset-4 hover:text-cream">Google Account</a>. Disconnecting leaves saved application records and previously sent email in place.</p>
       </Section>
 
-      <Section title="Legacy Mac app: Gmail (optional)">
+      <Section title="Legacy Mac app: Gmail access retired">
         <p>
-          In the legacy Mac app, you can connect Gmail so Propel can match employer replies to your applications and read verification codes
-          sent while you apply. Propel asks for read-only access. It reads the sender, subject and a short preview of
-          hiring-related emails from the last 30 days onward, and it opens a message only to read a verification code.
-          Its access tokens are stored encrypted. Stored email details are deleted after 180 days, and disconnecting
-          Gmail revokes Propel&rsquo;s access and deletes them.
+          We retired the legacy Mac app&rsquo;s Gmail connection on December 27, 2026. With read-only access,
+          it could match employer replies to applications and read verification codes. It read the sender,
+          subject and a short preview of hiring-related emails going back 30 days and opened messages to read
+          verification codes. The app stored its access tokens encrypted. Stored email details are deleted after
+          180 days or when you disconnect Gmail in the app.
         </p>
       </Section>
 
@@ -162,7 +163,7 @@ export default function Privacy() {
           <li><Strong>Jev (Typesafe AI)</Strong> for selected saved-information retrieval and browser-planning requests;</li>
           <li><Strong>Meta</Strong> for selected browser-planning requests and for identifying codes in matching application emails when you use Gmail codes.</li>
           <li><Strong>Stripe</Strong> for payments;</li>
-          <li><Strong>Google</Strong> if you sign in with Google or connect Gmail in the Chrome extension or legacy Mac app;</li>
+          <li><Strong>Google</Strong> if you sign in with Google or connect Gmail in the new Chrome panel.</li>
           <li><Strong>Vercel</Strong> to host this website and count page views;</li>
           <li>The employer or application site receives the form values and documents that Propel fills or attaches on your behalf.</li>
           <li>
